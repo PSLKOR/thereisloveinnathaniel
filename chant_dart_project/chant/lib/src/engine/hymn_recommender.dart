@@ -7,6 +7,7 @@ import '../models/recommendation.dart';
 import '../models/song.dart';
 import 'liturgical_rules.dart';
 import 'mass_ordinary_recommender.dart';
+import 'weekly_liturgical_profile.dart';
 
 /// 4-Step liturgical Sunday Mass hymn recommender:
 /// - Step 1: Liturgical season & solemnity/feast rank recognition
@@ -45,8 +46,10 @@ class HymnRecommender {
     final usedAcrossSlots = <String>{};
     final candidatesBySlot = <MassSlot, List<HymnCandidate>>{};
 
-    // Step 3: Extract dedicated keyword sets per liturgical section.
+    // Step 3: Extract dedicated keyword sets per liturgical section
+    // (입당송, 영성체송, 제1독서, 제2독서, 복음) and weekly liturgical nuance.
     final sectionKeywords = _SectionKeywords.fromMass(mass);
+    final weeklyProfile = WeeklyLiturgicalProfile.forMass(mass);
 
     // Order slots from most constrained to most general so specialized hymns
     // (봉헌/성체) aren't consumed by Entrance/Recessional first.
@@ -103,6 +106,7 @@ class HymnRecommender {
               slot,
               mass,
               sectionKeywords,
+              weeklyProfile,
               activeArchive,
             ),
           )
@@ -188,38 +192,60 @@ class HymnRecommender {
     MassSlot slot,
     DailyMass mass,
     _SectionKeywords kw,
+    WeeklyLiturgicalProfile weekly,
     ParishArchive archive,
   ) {
     final isOrdinary = mass.season == LiturgicalSeason.ordinary;
-    // Step 3: Maximize Gospel/Reading matching weight during Ordinary Time.
-    final ordinaryGospelBoost = isOrdinary ? 1.45 : 1.0;
+    // Combine explicit themes with themes extracted directly from lyric semanticSummary.
+    final songThemes = <String>{
+      ...song.themes,
+      if (song.semanticSummary.isNotEmpty)
+        ...DailyMassParser.extractThemesFromText(song.semanticSummary),
+    };
 
-    // --- Signal 1: Scripture Overlap (0 ~ 42) ---
+    // =========================================================================
+    // Signal A: Day's Word / Antiphon Match (Scripture overlap + Reading themes)
+    //   - 입당 (Priority 1): 입당송 + 입당송에 가까운 복음
+    //   - 봉헌 (Priority 1): 복음 -> 제1독서 -> 제2독서 순서
+    //   - 성체 (Priority 2): 영성체송 · 복음 · 제1독서 · 제2독서
+    //   - 파견 (Priority 2): 복음 -> 제1독서 -> 제2독서
+    // =========================================================================
     var scriptureScore = 0.0;
     final matchedScriptures = <String>[];
+    final matchedThemes = <String>[];
+    final slotSpecificNotes = <String>[];
 
     final slotPriorityRefs = _priorityScripturesForSlot(slot, mass);
     final allMassRefs = mass.allScriptureRefs;
+    final ordinaryWordBoost =
+        (isOrdinary && (slot == MassSlot.entrance || slot == MassSlot.offertory))
+            ? 1.20
+            : 1.0;
+
+    var matchedEntranceAntiphonRef = false;
+    var matchedGospelRef = false;
 
     for (final songRef in song.scriptureRefs) {
       var bestHit = 0.0;
       String? hitLabel;
 
       for (final (label, massRef, weight) in slotPriorityRefs) {
-        final effectiveWeight = (label == '복음' || label == '제1독서')
-            ? weight * ordinaryGospelBoost
-            : weight;
+        final effectiveWeight = weight * ordinaryWordBoost;
         if (songRef.overlaps(massRef)) {
-          final pts = 32.0 * effectiveWeight;
+          final pts = 26.0 * effectiveWeight;
           if (pts > bestHit) {
             bestHit = pts;
             hitLabel = '$label(${songRef.display})';
+            if (label == '입당송') matchedEntranceAntiphonRef = true;
+            if (label == '복음') matchedGospelRef = true;
           }
         } else if (songRef.sameChapter(massRef)) {
-          final pts = 19.0 * effectiveWeight;
+          final pts = 16.0 * effectiveWeight;
           if (pts > bestHit) {
             bestHit = pts;
             hitLabel = '$label 장 일치(${songRef.book} ${songRef.chapter}장)';
+            if (label == '입당송') matchedEntranceAntiphonRef = true;
+            if (label == '복음') matchedGospelRef = true;
           }
         }
       }
@@ -227,11 +253,11 @@ class HymnRecommender {
       if (bestHit == 0.0) {
         for (final massRef in allMassRefs) {
           if (songRef.overlaps(massRef)) {
-            bestHit = 20.0;
+            bestHit = 14.0;
             hitLabel = '매일미사 성경 일치(${songRef.display})';
             break;
           } else if (songRef.sameChapter(massRef)) {
-            bestHit = 11.0;
+            bestHit = 8.0;
             hitLabel = '성경 장 일치(${songRef.book} ${songRef.chapter}장)';
           }
         }
@@ -246,16 +272,18 @@ class HymnRecommender {
     }
 
     final slotBase = song.scoreForSlot(slot);
-    final slotMultiplier = 0.40 + 0.60 * (slotBase / 100.0);
-    scriptureScore = (scriptureScore * slotMultiplier).clamp(0.0, 42.0);
+    final slotMultiplier = 0.45 + 0.55 * (slotBase / 100.0);
+    final wordCap = switch (slot) {
+      MassSlot.entrance => 48.0, // Priority 1
+      MassSlot.offertory => 50.0, // Priority 1
+      MassSlot.communion => 28.0, // Priority 2
+      MassSlot.recessional => 28.0, // Priority 2
+    };
+    scriptureScore = (scriptureScore * slotMultiplier).clamp(0.0, wordCap * 0.72);
 
-    // --- Signal 2: Step 1-4 Liturgical Season, Antiphons, Gospel & Subject Index (0 ~ 45) ---
-    var themeScore = 0.0;
-    final matchedThemes = <String>[];
-    final slotSpecificNotes = <String>[];
-
-    void addThemeHit(String theme, double pts, {String? note}) {
-      themeScore += pts;
+    var wordThemeScore = 0.0;
+    void addWordThemeHit(String theme, double pts, {String? note}) {
+      wordThemeScore += pts;
       if (!matchedThemes.contains(theme)) {
         matchedThemes.add(theme);
       }
@@ -264,138 +292,241 @@ class HymnRecommender {
       }
     }
 
-    // 2a. Season alignment & Step 2 Easter Alleluia / Resurrection joy priority
-    if (song.seasons.contains(mass.season)) {
-      themeScore += switch (mass.season) {
-        LiturgicalSeason.ordinary => 4.0,
-        _ => song.seasonExclusive ? 18.0 : 12.0,
-      };
-    }
-
-    if (mass.season == LiturgicalSeason.easter) {
-      if (song.hasAlleluia) {
-        themeScore += 10.0;
-        slotSpecificNotes.add('부활 시기 알렐루야 우선 가중치');
-      }
-      if (song.themes.contains('부활') || song.mood == SongMood.joyful) {
-        themeScore += 8.0;
-      }
-    } else if (mass.season == LiturgicalSeason.lent) {
-      if (song.isLentCalmPenitential) {
-        themeScore += 8.0;
-      }
-    } else if (mass.season == LiturgicalSeason.advent) {
-      if (song.isAdventAllowedTheme) {
-        themeScore += 8.0;
-      }
-    }
-
-    // Step 1: Solemnity / Feast boost on Entrance & Recessional
-    if (mass.isSolemnityOrFeast &&
-        (slot == MassSlot.entrance || slot == MassSlot.recessional) &&
-        (song.mood == SongMood.solemn || song.mood == SongMood.joyful)) {
-      themeScore += 6.0;
-      slotSpecificNotes.add('${mass.rank.koreanName} 장엄·축일 성격 반영');
-    }
-
-    // Combine explicit themes with themes extracted directly from lyric semanticSummary.
-    final songThemes = <String>{
-      ...song.themes,
-      if (song.semanticSummary.isNotEmpty)
-        ...DailyMassParser.extractThemesFromText(song.semanticSummary),
-    };
-
-    // 2b. Step 3 & Step 4 — Rite-specific antiphon & Gospel/Reading keyword matching
     switch (slot) {
       case MassSlot.entrance:
-        // Entrance: prioritize season/feast character + entrance antiphon match
-        if (song.seasons.contains(mass.season) && !isOrdinary) {
-          themeScore += 6.0;
-        }
+        // 입당 1순위: 입당송에 가까운 복음에 해당하는 성가
+        var hitEntranceTheme = matchedEntranceAntiphonRef;
+        var hitGospelTheme = matchedGospelRef;
         for (final t in kw.entranceAntiphon) {
           if (songThemes.contains(t)) {
-            addThemeHit(t, 11.0, note: '입당송 핵심 주제($t) 일치');
-          }
-        }
-        for (final t in kw.firstReading) {
-          if (songThemes.contains(t)) {
-            addThemeHit(t, 6.5 * ordinaryGospelBoost);
+            hitEntranceTheme = true;
+            addWordThemeHit(t, 12.5, note: '입당송 핵심 주제($t) 일치');
           }
         }
         for (final t in kw.gospel) {
           if (songThemes.contains(t)) {
-            addThemeHit(t, 7.5 * ordinaryGospelBoost);
+            hitGospelTheme = true;
+            addWordThemeHit(
+              t,
+              10.5 * ordinaryWordBoost,
+              note: '입당송과 이어지는 복음 주제($t) 일치',
+            );
+          }
+        }
+        if (hitEntranceTheme && hitGospelTheme) {
+          wordThemeScore += 7.0;
+          if (!slotSpecificNotes.contains('입당송·복음 주제 동시 연결')) {
+            slotSpecificNotes.insert(0, '입당송·복음 주제 동시 연결');
+          }
+        }
+        for (final t in kw.firstReading) {
+          if (songThemes.contains(t)) {
+            addWordThemeHit(t, 4.5);
+          }
+        }
+        for (final t in kw.secondReading) {
+          if (songThemes.contains(t)) {
+            addWordThemeHit(t, 2.5);
           }
         }
 
       case MassSlot.offertory:
-        // Offertory: season harmony + day's Gospel match (no Eucharistic hymns!)
-        if (song.seasons.contains(mass.season) && !isOrdinary) {
-          themeScore += 7.0;
-        }
+        // 봉헌 1순위: 그날의 말씀 (복음 -> 제1독서 -> 제2독서 순서)
         for (final t in kw.gospel) {
           if (songThemes.contains(t)) {
-            addThemeHit(
+            addWordThemeHit(
               t,
-              10.5 * ordinaryGospelBoost,
-              note: '당일 복음 주제($t)와 조화',
+              13.0 * ordinaryWordBoost,
+              note: '복음 말씀 주제($t) 일치',
             );
           }
         }
         for (final t in kw.firstReading) {
           if (songThemes.contains(t)) {
-            addThemeHit(t, 6.5 * ordinaryGospelBoost);
+            addWordThemeHit(
+              t,
+              8.5 * ordinaryWordBoost,
+              note: '제1독서 말씀 주제($t) 연결',
+            );
+          }
+        }
+        for (final t in kw.secondReading) {
+          if (songThemes.contains(t)) {
+            addWordThemeHit(
+              t,
+              5.5 * ordinaryWordBoost,
+              note: '제2독서 말씀 주제($t) 연결',
+            );
           }
         }
 
       case MassSlot.communion:
-        // Communion: day's Gospel meditation + communion antiphon match
-        for (final t in kw.gospel) {
-          if (songThemes.contains(t)) {
-            addThemeHit(
-              t,
-              11.5 * ordinaryGospelBoost,
-              note: '당일 복음 묵상 주제($t) 일치',
-            );
-          }
-        }
+        // 성체 2순위: 그날의 말씀 (영성체송 · 복음 · 제1독서 · 제2독서)
         for (final t in kw.communionAntiphon) {
           if (songThemes.contains(t)) {
-            addThemeHit(t, 10.5, note: '영성체송 주제($t) 일치');
+            addWordThemeHit(t, 7.5, note: '영성체송 주제($t) 일치');
+          }
+        }
+        for (final t in kw.gospel) {
+          if (songThemes.contains(t)) {
+            addWordThemeHit(t, 7.5, note: '복음 말씀 묵상($t) 연결');
           }
         }
         for (final t in kw.firstReading) {
           if (songThemes.contains(t)) {
-            addThemeHit(t, 5.5 * ordinaryGospelBoost);
+            addWordThemeHit(t, 4.5);
+          }
+        }
+        for (final t in kw.secondReading) {
+          if (songThemes.contains(t)) {
+            addWordThemeHit(t, 3.0);
           }
         }
 
       case MassSlot.recessional:
-        // Recessional: Gospel mission/practice + season/Marian close
+        // 파견 2순위: 그날의 말씀 (복음 -> 제1독서 -> 제2독서)
         for (final t in kw.gospel) {
           if (songThemes.contains(t)) {
-            addThemeHit(
-              t,
-              10.0 * ordinaryGospelBoost,
-              note: '복음 실천·파견 주제($t) 연결',
-            );
+            addWordThemeHit(t, 8.0, note: '복음 실천·파견 주제($t) 연결');
           }
         }
         for (final t in kw.firstReading) {
           if (songThemes.contains(t)) {
-            addThemeHit(t, 5.5 * ordinaryGospelBoost);
+            addWordThemeHit(t, 5.0);
+          }
+        }
+        for (final t in kw.secondReading) {
+          if (songThemes.contains(t)) {
+            addWordThemeHit(t, 3.5);
           }
         }
     }
 
-    // General Daily Mass themes fallback (for manual inputs or broad text)
+    // Broad Daily Mass extracted themes fallback (helps manual-input mode)
+    final fallbackThemePts =
+        (slot == MassSlot.entrance || slot == MassSlot.offertory) ? 5.5 : 3.5;
     for (final theme in mass.extractedThemes) {
       if (songThemes.contains(theme) && !matchedThemes.contains(theme)) {
-        addThemeHit(theme, isOrdinary ? 8.5 : 5.5);
+        addWordThemeHit(theme, fallbackThemePts);
       }
     }
 
-    // Step 3: Subject-category (사항별 색인) alignment bonus for Catholic Hymnal
+    final combinedWordScore = (scriptureScore + wordThemeScore).clamp(0.0, wordCap);
+
+    // =========================================================================
+    // Signal B: Season & Week-by-Week Liturgical Fit (+ Ordinary Paschal Rule)
+    //   - 성체 (Priority 1): 해당 시기·주차 (연중: 파스카 성격과 충돌 없는 개괄적 성가)
+    //   - 파견 (Priority 1): 해당 시기·주차 (+ 성모 성월/축일)
+    //   - 입당 (Priority 2): 해당 시기·주차 (주차별 전례 성격 반영)
+    //   - 봉헌 (Priority 2): 해당 시기·주차
+    // =========================================================================
+    final isSeasonPriority1 =
+        slot == MassSlot.communion || slot == MassSlot.recessional;
+    final seasonCap = isSeasonPriority1 ? 42.0 : 28.0;
+    final seasonScale = isSeasonPriority1 ? 1.25 : 0.90;
+
+    var seasonWeeklyScore = 0.0;
+
+    // B1. Core seasonal alignment
+    if (song.seasons.contains(mass.season)) {
+      final baseSeason = switch (mass.season) {
+        LiturgicalSeason.ordinary => isSeasonPriority1 ? 8.0 : 4.0,
+        _ => song.seasonExclusive ? 18.0 : 12.0,
+      };
+      seasonWeeklyScore += baseSeason * seasonScale;
+    }
+
+    if (mass.season == LiturgicalSeason.easter) {
+      if (song.hasAlleluia) {
+        seasonWeeklyScore += 9.0 * seasonScale;
+        slotSpecificNotes.add('부활 시기 알렐루야 우선 가중치');
+      }
+      if (song.themes.contains('부활') || song.mood == SongMood.joyful) {
+        seasonWeeklyScore += 7.0 * seasonScale;
+      }
+    } else if (mass.season == LiturgicalSeason.lent) {
+      if (song.isLentCalmPenitential) {
+        seasonWeeklyScore += 7.5 * seasonScale;
+      }
+    } else if (mass.season == LiturgicalSeason.advent) {
+      if (song.isAdventAllowedTheme) {
+        seasonWeeklyScore += 7.5 * seasonScale;
+      }
+    } else if (mass.season == LiturgicalSeason.christmas) {
+      if (song.themes.contains('성탄') || song.mood == SongMood.joyful) {
+        seasonWeeklyScore += 8.0 * seasonScale;
+      }
+    }
+
+    // B2. Week-by-week liturgical nuance (대림 1~4주, 사순 1~5주, 부활 1~7주, 연중 주차)
+    var weeklyHits = 0;
+    for (final wt in weekly.focusThemes) {
+      if (songThemes.contains(wt)) {
+        weeklyHits++;
+        if (!matchedThemes.contains(wt)) {
+          matchedThemes.add(wt);
+        }
+      }
+    }
+    if (weeklyHits > 0) {
+      seasonWeeklyScore += (weeklyHits * 4.5 * seasonScale).clamp(0.0, 14.0);
+      slotSpecificNotes.add('주차 전례 성격(${weekly.shortLabel}) 부합');
+    }
+    if (weekly.preferredMoods.contains(song.mood)) {
+      seasonWeeklyScore += 3.5 * seasonScale;
+    }
+
+    // B3. Ordinary Time Communion — Sunday Paschal character + general hymn rule
+    // "연중시기에는 각 주일의 파스카 성격과 충돌하지 않는 이상 개괄적인 내용의 성가"
+    if (slot == MassSlot.communion && isOrdinary) {
+      final gospelCentersOnCross = kw.gospel.contains('십자가') ||
+          mass.gospel.body.contains('십자가') ||
+          mass.liturgicalTitle.contains('십자가');
+      final clashesWithPaschal = song.mood == SongMood.penitential ||
+          (song.themes.contains('십자가') && !gospelCentersOnCross);
+
+      if (clashesWithPaschal) {
+        seasonWeeklyScore -= 14.0;
+      } else {
+        const generalCommunionThemes = {
+          '생명의 빵',
+          '사랑',
+          '일치',
+          '감사',
+          '평화',
+          '믿음',
+          '구원',
+          '희망',
+        };
+        final isGeneralBroad = !song.seasonExclusive &&
+            (song.isEucharisticHymn ||
+                songThemes.any(generalCommunionThemes.contains));
+        if (isGeneralBroad) {
+          seasonWeeklyScore += 20.0;
+          if (song.isEucharisticHymn || slotBase >= 75) {
+            seasonWeeklyScore += 6.0;
+          }
+          slotSpecificNotes.insert(0, '연중 주일 파스카 성격과 조화되는 개괄적 성체·묵상 성가');
+        }
+      }
+    }
+
+    // B4. Solemnity/Feast, Rose Sunday, Marian recessional, Subject index
+    if (mass.isSolemnityOrFeast &&
+        (slot == MassSlot.entrance || slot == MassSlot.recessional) &&
+        (song.mood == SongMood.solemn || song.mood == SongMood.joyful)) {
+      seasonWeeklyScore += 6.0;
+      slotSpecificNotes.add('${mass.rank.koreanName} 장엄·축일 성격 반영');
+    }
+    if (slot == MassSlot.recessional && mass.isMarianContext && song.isMarian) {
+      seasonWeeklyScore += 14.0;
+      if (!matchedThemes.contains('성모')) matchedThemes.add('성모');
+    }
+    if (mass.isRoseSunday &&
+        (song.themes.contains('기쁨') || song.themes.contains('희망'))) {
+      seasonWeeklyScore += 6.0;
+    }
+
     final cat = song.bookCategory ?? '';
     if (cat.isNotEmpty) {
       final matchesSeasonCat = switch (mass.season) {
@@ -405,66 +536,64 @@ class HymnRecommender {
         LiturgicalSeason.easter => cat.contains('부활'),
         LiturgicalSeason.ordinary => cat.contains('연중'),
       };
-      if (matchesSeasonCat) themeScore += 5.0;
-      if (slot == MassSlot.offertory && cat.contains('봉헌')) themeScore += 6.0;
-      if (slot == MassSlot.communion && cat.contains('성체')) themeScore += 4.0;
+      if (matchesSeasonCat) seasonWeeklyScore += 4.5 * seasonScale;
+      if (slot == MassSlot.offertory && cat.contains('봉헌')) {
+        seasonWeeklyScore += 5.0;
+      }
+      if (slot == MassSlot.communion && cat.contains('성체')) {
+        seasonWeeklyScore += 5.0;
+      }
     }
 
-    // Special seasonal contextual boosts
-    if (slot == MassSlot.recessional && mass.isMarianContext && song.isMarian) {
-      themeScore += 14.0;
-      if (!matchedThemes.contains('성모')) matchedThemes.add('성모');
-    }
-    if (mass.isRoseSunday &&
-        (song.themes.contains('기쁨') || song.themes.contains('희망'))) {
-      themeScore += 6.0;
-    }
-    if (themeScore > 46.0) themeScore = 46.0;
+    seasonWeeklyScore = seasonWeeklyScore.clamp(-14.0, seasonCap);
 
-    // --- Signal 3: Slot Role Fit & Mood Harmony (0 ~ 36) ---
-    var slotFitScore = (slotBase / 100.0) * 30.0;
+    // =========================================================================
+    // Signal C: Slot Role Fit & Mood Harmony (0 ~ 24)
+    // =========================================================================
+    var slotFitScore = (slotBase / 100.0) * 18.0;
     if (slot == MassSlot.offertory && slotBase < 50) {
-      slotFitScore -= 10.0;
+      slotFitScore -= 8.0;
     }
-
-    // Mood harmony with slot & season (Step 4)
     if (slot == MassSlot.communion &&
         (song.mood == SongMood.meditative || song.mood == SongMood.warm)) {
-      slotFitScore += song.mood == SongMood.meditative ? 7.0 : 3.0;
+      slotFitScore += song.mood == SongMood.meditative ? 4.5 : 2.5;
     } else if (slot == MassSlot.offertory &&
         (song.mood == SongMood.solemn || song.mood == SongMood.meditative)) {
-      slotFitScore += 4.0;
+      slotFitScore += 3.0;
     } else if (slot == MassSlot.entrance &&
         mass.season == LiturgicalSeason.lent &&
         song.mood == SongMood.penitential) {
-      slotFitScore += 6.0;
+      slotFitScore += 4.0;
     } else if ((slot == MassSlot.entrance || slot == MassSlot.recessional) &&
         (mass.season == LiturgicalSeason.easter ||
             mass.season == LiturgicalSeason.christmas) &&
         song.mood == SongMood.joyful) {
-      slotFitScore += 6.0;
+      slotFitScore += 4.0;
     }
-
     if (song.singability == Singability.easy) {
-      slotFitScore += 2.0;
+      slotFitScore += 1.5;
     }
 
-    // --- Signal 4: 3-Year Lectionary Cycle & Parish Archive Match (-6 ~ +22) ---
-    // Note: Hard liturgical guardrails (Step 1-4) already ran in Stage 1, so
-    // historical parish records can NEVER override Lent/Advent/Offertory bans.
+    // =========================================================================
+    // Signal D (Priority 3 across all 4 slots): Parish 12-Year Archive & 3-Year Cycle
+    // Bounded (~ -4 to +14.3) so it ALWAYS ranks after Priority 1 & Priority 2
+    // while breaking ties and surfacing proven 3-year cycle twins!
+    // =========================================================================
     final parishMatch = archive.isNotEmpty
         ? archive.matchForSong(song.uid, mass, slot)
         : null;
-    final parishScore = parishMatch?.computeScore() ?? 0.0;
+    final parishScore =
+        ((parishMatch?.computeScore() ?? 0.0) * 0.65).clamp(-4.0, 14.3);
     final parishHistoryNote = parishMatch?.describeReason(mass.cycle);
 
-    final totalScore = scriptureScore + themeScore + slotFitScore + parishScore;
+    final totalScore =
+        combinedWordScore + seasonWeeklyScore + slotFitScore + parishScore;
     return _ScoredSong(
       song: song,
       slot: slot,
       totalScore: totalScore,
-      scriptureScore: scriptureScore,
-      themeScore: themeScore,
+      scriptureScore: combinedWordScore,
+      themeScore: seasonWeeklyScore,
       slotFitScore: slotFitScore,
       parishScore: parishScore,
       parishMatch: parishMatch,
@@ -490,25 +619,29 @@ class HymnRecommender {
 
     switch (slot) {
       case MassSlot.entrance:
-        // Step 4: Entrance antiphon & seasonal opening readings first
-        addSection(mass.entranceAntiphon, 1.3);
-        addSection(mass.responsorialPsalm, 1.1);
-        addSection(mass.firstReading, 1.0);
-        addSection(mass.gospel, 0.9);
+        // 입당 1순위: 입당송에 가까운 복음
+        addSection(mass.entranceAntiphon, 1.45);
+        addSection(mass.gospel, 1.35);
+        addSection(mass.responsorialPsalm, 0.85);
+        addSection(mass.firstReading, 0.70);
+        addSection(mass.secondReading, 0.45);
       case MassSlot.offertory:
-        // Step 4: Day's Gospel & readings first (season + Gospel aligned)
-        addSection(mass.gospel, 1.25);
-        addSection(mass.firstReading, 1.05);
-        addSection(mass.secondReading, 0.95);
+        // 봉헌 1순위: 그날의 말씀 (복음 -> 제1독서 -> 제2독서 순서)
+        addSection(mass.gospel, 1.50);
+        addSection(mass.firstReading, 1.10);
+        addSection(mass.secondReading, 0.75);
       case MassSlot.communion:
-        // Step 4: Day's Gospel meditation & Communion antiphon first
-        addSection(mass.gospel, 1.3);
-        addSection(mass.communionAntiphon, 1.25);
-        addSection(mass.responsorialPsalm, 0.9);
+        // 성체 2순위: 그날의 말씀 (영성체송 · 복음 -> 제1독서 -> 제2독서)
+        addSection(mass.communionAntiphon, 1.10);
+        addSection(mass.gospel, 1.05);
+        addSection(mass.firstReading, 0.70);
+        addSection(mass.secondReading, 0.50);
+        addSection(mass.responsorialPsalm, 0.60);
       case MassSlot.recessional:
-        addSection(mass.gospel, 1.25);
-        addSection(mass.secondReading, 0.95);
-        addSection(mass.firstReading, 0.85);
+        // 파견 2순위: 그날의 말씀 (복음 -> 제1독서 -> 제2독서)
+        addSection(mass.gospel, 1.10);
+        addSection(mass.firstReading, 0.75);
+        addSection(mass.secondReading, 0.55);
     }
     return list;
   }
@@ -546,17 +679,23 @@ class HymnRecommender {
       return null;
     }
 
-    // 1. Role 1: 성경·전례 직결
-    final core = pickBestWhere(
-          CandidateRole.scriptureOrLiturgicalCore,
-          (s) => s.scriptureScore >= 18.0,
-          minScoreRatio: 0.72,
-        ) ??
-        pickBestWhere(
-          CandidateRole.scriptureOrLiturgicalCore,
-          (_) => true,
-          minScoreRatio: 0.0,
-        );
+    // 1. Role 1: 각 예식별 1순위 최상위 추천
+    final core = (slot == MassSlot.entrance || slot == MassSlot.offertory)
+        ? (pickBestWhere(
+              CandidateRole.scriptureOrLiturgicalCore,
+              (s) => s.scriptureScore >= 18.0,
+              minScoreRatio: 0.78,
+            ) ??
+            pickBestWhere(
+              CandidateRole.scriptureOrLiturgicalCore,
+              (_) => true,
+              minScoreRatio: 0.0,
+            ))
+        : pickBestWhere(
+            CandidateRole.scriptureOrLiturgicalCore,
+            (_) => true,
+            minScoreRatio: 0.0,
+          );
     if (core != null) selected.add(core);
 
     // 2. Role 2: 말씀 주제 밀착
@@ -682,12 +821,14 @@ class _SectionKeywords {
     required this.entranceAntiphon,
     required this.communionAntiphon,
     required this.firstReading,
+    required this.secondReading,
     required this.gospel,
   });
 
   final List<String> entranceAntiphon;
   final List<String> communionAntiphon;
   final List<String> firstReading;
+  final List<String> secondReading;
   final List<String> gospel;
 
   factory _SectionKeywords.fromMass(DailyMass mass) {
@@ -699,6 +840,11 @@ class _SectionKeywords {
       firstReading: DailyMassParser.extractThemesFromText(
         '${mass.firstReading.heading} ${mass.firstReading.body}',
       ),
+      secondReading: mass.secondReading == null
+          ? const []
+          : DailyMassParser.extractThemesFromText(
+              '${mass.secondReading!.heading} ${mass.secondReading!.body}',
+            ),
       gospel: DailyMassParser.extractThemesFromText(
         '${mass.gospel.heading} ${mass.gospel.body}',
       ),

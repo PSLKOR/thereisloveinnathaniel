@@ -2,6 +2,7 @@ import '../models/daily_mass.dart';
 import '../models/hymnal.dart';
 import '../models/recommendation.dart';
 import '../models/song.dart';
+import 'weekly_liturgical_profile.dart';
 
 /// Deterministic Stage 1 liturgical guardrails and manual selection validator
 /// implementing the 4-step liturgical selection workflow:
@@ -191,8 +192,10 @@ class LiturgicalRuleEngine {
     DailyMass mass, {
     int excludedRecentCount = 0,
   }) {
+    final weekly = WeeklyLiturgicalProfile.forMass(mass);
     final rules = <String>[
-      '[Step 1] 전례 판별: ${mass.season.koreanName} · ${mass.rank.koreanName} (${mass.color.koreanName})',
+      '[Step 1] 전례 판별: ${mass.season.koreanName} · ${mass.cycle.koreanName} · ${mass.rank.koreanName} (${mass.color.koreanName})',
+      '[주차 전례] ${weekly.shortLabel}',
     ];
 
     switch (mass.season) {
@@ -211,11 +214,11 @@ class LiturgicalRuleEngine {
       case LiturgicalSeason.easter:
         rules.add('[Step 2] 부활 가중치: 부활 환희 및 알렐루야 포함 성가 최우선 부여, 참회곡 제외');
       case LiturgicalSeason.ordinary:
-        rules.add('[Step 3] 연중 가중치: 고유 계절 색채가 옅어 복음·제1독서 핵심 키워드 매칭 가중치 극대화');
+        rules.add('[Step 3] 연중 주일: 말씀(복음→1독서→2독서) 밀착 및 성체 시 파스카 성격과 조화되는 개괄적 성가 우선');
     }
 
     rules.add(
-      '[Step 4] 예식별 배정: 입당(시기·축일/입당송) · 봉헌(시기·복음, 성체성가 금지) · 성체(복음 묵상/영성체송)',
+      '[예식별 우선순위] 입당(입당송·복음→시기·주차→이력) · 봉헌(복음→1독서→2독서→시기→이력, 성체금지) · 성체(시기·파스카→말씀→이력) · 파견(시기→말씀→이력)',
     );
 
     if (mass.omitsGloria) {

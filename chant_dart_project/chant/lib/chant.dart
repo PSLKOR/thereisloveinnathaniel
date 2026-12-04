@@ -11,6 +11,7 @@ export 'src/data/song_repository.dart';
 export 'src/engine/hymn_recommender.dart';
 export 'src/engine/liturgical_rules.dart';
 export 'src/engine/mass_ordinary_recommender.dart';
+export 'src/engine/weekly_liturgical_profile.dart';
 export 'src/export/export_formatter.dart';
 export 'src/models/daily_mass.dart';
 export 'src/models/hymnal.dart';

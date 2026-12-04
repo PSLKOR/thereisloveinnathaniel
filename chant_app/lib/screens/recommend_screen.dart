@@ -510,6 +510,16 @@ class _RecommendScreenState extends State<RecommendScreen> {
                                 ?.copyWith(color: cs.onSurfaceVariant),
                           ),
                         ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          '주차 전례: ${WeeklyLiturgicalProfile.forMass(mass).shortLabel}',
+                          style: tt.bodySmall?.copyWith(
+                            color: cs.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -977,9 +987,22 @@ class _RecommendScreenState extends State<RecommendScreen> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    '${slot.fullLabel} (후보 ${candidates.length}곡)',
-                    style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${slot.fullLabel} (후보 ${candidates.length}곡)',
+                        style:
+                            tt.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      Text(
+                        _slotPriorityHint(slot, ctrl.dailyMass?.season),
+                        style: tt.labelSmall?.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
                 IconButton(
@@ -1076,6 +1099,17 @@ class _RecommendScreenState extends State<RecommendScreen> {
         ),
       ),
     );
+  }
+
+  String _slotPriorityHint(MassSlot slot, LiturgicalSeason? season) {
+    return switch (slot) {
+      MassSlot.entrance => '1순위 입당송·복음 → 2순위 시기·주차 → 3순위 역대 이력',
+      MassSlot.offertory => '1순위 말씀(복음→1독서→2독서) → 2순위 시기·주차 → 3순위 이력',
+      MassSlot.communion => season == LiturgicalSeason.ordinary
+          ? '1순위 파스카 개괄·시기 → 2순위 말씀 → 3순위 역대 이력'
+          : '1순위 시기·주차 → 2순위 말씀 → 3순위 역대 이력',
+      MassSlot.recessional => '1순위 시기·주차 → 2순위 말씀 → 3순위 역대 이력',
+    };
   }
 
   void _openSongDetail(Song song, MassSlot slot) {

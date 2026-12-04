@@ -504,4 +504,107 @@ void main() {
       }
     });
   });
+
+  group('Weekly Liturgical Profiles & 4-Slot Priority Hierarchy', () {
+    test('distinguishes weekly liturgical theology within Advent, Lent, Easter, and Ordinary Time', () {
+      final adv1 = WeeklyLiturgicalProfile.forMass(DailyMassClient.fromManualInput(
+        date: DateTime(2026, 11, 29),
+        liturgicalTitle: '대림 제1주일',
+        season: LiturgicalSeason.advent,
+      ));
+      final adv2 = WeeklyLiturgicalProfile.forMass(DailyMassClient.fromManualInput(
+        date: DateTime(2026, 12, 6),
+        liturgicalTitle: '대림 제2주일',
+        season: LiturgicalSeason.advent,
+      ));
+      final adv4 = WeeklyLiturgicalProfile.forMass(DailyMassClient.fromManualInput(
+        date: DateTime(2026, 12, 20),
+        liturgicalTitle: '대림 제4주일',
+        season: LiturgicalSeason.advent,
+      ));
+      expect(adv1.focusThemes, contains('기다림'));
+      expect(adv2.focusThemes, contains('회개'));
+      expect(adv4.focusThemes, contains('성모'));
+      expect(adv1.shortLabel, isNot(equals(adv2.shortLabel)));
+
+      final easter4 = WeeklyLiturgicalProfile.forMass(DailyMassClient.fromManualInput(
+        date: DateTime(2027, 4, 18),
+        liturgicalTitle: '부활 제4주일 (성소 주일)',
+        season: LiturgicalSeason.easter,
+      ));
+      expect(easter4.focusThemes, contains('목자'));
+
+      final ord15 = WeeklyLiturgicalProfile.forMass(DailyMassClient.fromManualInput(
+        date: DateTime(2027, 7, 11),
+        liturgicalTitle: '연중 제15주일',
+        season: LiturgicalSeason.ordinary,
+      ));
+      expect(ord15.paschalSundayContext, isTrue);
+    });
+
+    test('Offertory ranks Gospel > 1st Reading > 2nd Reading > Season > History', () {
+      final mass = DailyMass(
+        date: DateTime(2027, 7, 18),
+        liturgicalTitle: '연중 제16주일',
+        season: LiturgicalSeason.ordinary,
+        color: LiturgicalColor.green,
+        firstReading: ReadingSection(
+          slotName: '제1독서',
+          citation: '시편 23',
+          scriptureRefs: ScriptureParser.parseInline('시편 23'),
+          body: '주님은 나의 목자',
+        ),
+        secondReading: ReadingSection(
+          slotName: '제2독서',
+          citation: '코린토 1서 13,1-13',
+          scriptureRefs: ScriptureParser.parseInline('코린토 1서 13,1-13'),
+          body: '사랑은 언제나 오래 참고 온유합니다.',
+        ),
+        gospel: ReadingSection(
+          slotName: '복음',
+          citation: '요한 15,1-8',
+          scriptureRefs: ScriptureParser.parseInline('요한 15,1-8'),
+          body: '나는 참포도나무요 너희는 가지다.',
+        ),
+      );
+
+      final rec = recommender.recommend(mass);
+      final off = rec.forSlot(MassSlot.offertory);
+      expect(off, isNotEmpty);
+      expect(off.every((c) => !c.song.isEucharisticHymn), isTrue);
+      // Applied rules should advertise the 4-slot priority hierarchy
+      expect(
+        rec.appliedRules.any((r) => r.contains('복음→1독서→2독서')),
+        isTrue,
+      );
+    });
+
+    test('Ordinary Time Communion avoids Paschal-clashing penitential hymns and favors broad general hymns', () {
+      final mass = DailyMass(
+        date: DateTime(2027, 8, 1),
+        liturgicalTitle: '연중 제18주일',
+        season: LiturgicalSeason.ordinary,
+        color: LiturgicalColor.green,
+        gospel: const ReadingSection(
+          slotName: '복음',
+          body: '하느님 안에서 부유한 사람이 되어라. 감사와 기쁨으로 나누어라.',
+        ),
+        communionAntiphon: const ReadingSection(
+          slotName: '영성체송',
+          body: '주님, 하늘에서 내리는 생명의 빵을 저희에게 주셨나이다.',
+        ),
+      );
+
+      final rec = recommender.recommend(mass);
+      final comm = rec.forSlot(MassSlot.communion);
+      expect(comm, isNotEmpty);
+      // Top Ordinary Time Communion recommendation must not be a penitential mourning hymn
+      expect(comm.first.song.mood, isNot(SongMood.penitential));
+      expect(
+        comm.any((c) => c.rationale.contains('파스카')),
+        isTrue,
+        reason: 'Ordinary Time Communion should highlight Paschal-harmonious general hymn rationale',
+      );
+    });
+  });
 }
