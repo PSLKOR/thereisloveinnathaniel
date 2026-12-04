@@ -1,0 +1,20 @@
+name: chant
+description: >-
+  Korean Catholic Sunday Mass hymn & Mass Ordinary recommendation system
+  based on "나는 주님께 노래하리라" (with extensible multi-hymnal support for
+  standard "가톨릭 성가" cross-selection) and CBCK Daily Mass (매일미사).
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  args: ^2.6.0
+  html: ^0.15.5
+  http: ^1.2.2
+  path: ^1.9.1
+
+dev_dependencies:
+  lints: ^5.1.1
+  test: ^1.25.15

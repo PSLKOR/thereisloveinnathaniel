@@ -1,0 +1,393 @@
+import 'dart:io';
+
+import 'package:chant/chant.dart';
+import 'package:path/path.dart' as p;
+import 'package:test/test.dart';
+
+void main() {
+  late SongRepository repo;
+  late HymnRecommender recommender;
+
+  setUpAll(() async {
+    final dataDir = p.join(Directory.current.path, 'data');
+    repo = await SongRepository.fromJsonFiles([
+      p.join(dataDir, 'najuno_catalog.json'),
+      p.join(dataDir, 'catholic_hymnal_sample.json'),
+    ]);
+    recommender = HymnRecommender(repo);
+  });
+
+  group('Catalog Integrity (나는 주님께 노래하리라 697곡 + 가톨릭성가 확장)', () {
+    test('loads all 618 general songs (80~697) and 79 Mass Ordinary items (1~79) from 나주노', () {
+      final najunoSongs = repo.songsInBooks({HymnBookId.najuno});
+      expect(najunoSongs.length, equals(618));
+      expect(najunoSongs.first.songNo, equals(80));
+      expect(najunoSongs.last.songNo, equals(697));
+
+      final najunoOrdinary = repo.allMassOrdinaryItems
+          .where((e) => e.bookId == HymnBookId.najuno)
+          .toList();
+      expect(najunoOrdinary.length, equals(79));
+      expect(najunoOrdinary.first.songNo, equals(1));
+      expect(najunoOrdinary.last.songNo, equals(79));
+    });
+
+    test('groups 7 composer Mass Ordinary sets in 나주노', () {
+      final sets = repo.massOrdinarySets(books: {HymnBookId.najuno});
+      expect(sets.length, equals(7));
+      expect(
+        sets.map((s) => s.composer),
+        containsAll(['서정호', '성기영', '신상옥', '한덕훈', '황영삼', '황영준']),
+      );
+      final hwang = sets.firstWhere((s) => s.composer == '황영삼');
+      expect(hwang.hasLentAcclamation, isTrue);
+      expect(hwang.hasSeasonalMemorial, isTrue);
+    });
+
+    test('scripture index maps famous songs accurately', () {
+      final s82 = repo.findByNumber(82);
+      expect(s82, isNotNull);
+      expect(s82!.title, equals('가서 내 형제들에게 전하여라'));
+      expect(
+        s82.scriptureRefs.any((r) => r.book == '마태오복음' && r.chapter == 28),
+        isTrue,
+      );
+
+      final s690 = repo.findByNumber(690);
+      expect(s690, isNotNull);
+      expect(s690!.title, equals('행복'));
+      expect(
+        s690.scriptureRefs.any((r) => r.book == '시편' && r.chapter == 1),
+        isTrue,
+      );
+    });
+
+    test('supports searching by Bible reference', () {
+      final hits = repo.search('요한 10,7-18', books: {HymnBookId.najuno});
+      expect(hits.any((s) => s.songNo == 160), isTrue); // 나는 착한 목자다
+    });
+  });
+
+  group('ScriptureParser & DailyMassParser', () {
+    test('parses dual Psalm numbers and CBCK reading introductions', () {
+      final refs = ScriptureParser.parseWithBook(
+        '시편',
+        '85(84),9ㄱㄴㄷ과 10.11-12.13-14(◎ 8 참조)',
+      );
+      expect(refs.single.chapter, equals(85));
+
+      final isa = ScriptureParser.parseWithBook(
+        '▥ 이사야서의 말씀입니다.',
+        '40,1-5.9-11',
+      );
+      expect(isa.single.book, equals('이사야서'));
+      expect(isa.single.chapter, equals(40));
+      expect(isa.single.verseStart, equals(1));
+      expect(isa.single.verseEnd, equals(11));
+    });
+
+    test('parses sample CBCK HTML snippet accurately', () {
+      const sampleHtml = '''
+      <html><head>
+        <meta name="title" content="2026.12.06 [자] 대림 제2주일" />
+      </head><body>
+        <div id="missa-date"><h2>2026년 12월 06일 일요일</h2></div>
+        <div id="missa-print">
+          <h3 id="missa_title"><span>[자]</span> 대림 제2주일 <sub>(인권 주일)</sub></h3>
+          <div class="bottompadding-sm">
+            <div class="title-block"><h4>제1독서</h4><span>&lt;주님의 길을 닦아라.&gt;</span></div>
+            <div>▥ 이사야서의 말씀입니다.<h5 class="float-right"><span>40,1-5.9-11</span></h5></div>
+            <div class="tjustify">위로하여라, 광야에 주님의 길을 닦아라.</div>
+          </div>
+          <div class="bottompadding-sm">
+            <div class="title-block"><h4>화답송<span class="float-right">시편 85(84),9-14</span></h4></div>
+            <div class="tjustify">주님, 저희에게 자비와 구원을 베풀어 주소서.</div>
+          </div>
+          <div class="bottompadding-sm">
+            <div class="title-block"><h4>복음</h4><span>&lt;너희는 주님의 길을 곧게 내어라.&gt;</span></div>
+            <div>✠ 마르코가 전한 거룩한 복음입니다.<h5 class="float-right"><span>1,1-8</span></h5></div>
+            <div class="tjustify">광야에서 외치는 이의 소리, 주님의 길을 마련하여라.</div>
+          </div>
+        </div>
+      </body></html>
+      ''';
+
+      final mass = DailyMassParser.parseCbckHtml(sampleHtml);
+      expect(mass.formattedDate, equals('2026-12-06'));
+      expect(mass.season, equals(LiturgicalSeason.advent));
+      expect(mass.color, equals(LiturgicalColor.violet));
+      expect(mass.omitsGloria, isTrue);
+      expect(mass.firstReading.scriptureRefs.first.book, equals('이사야서'));
+      expect(mass.gospel.scriptureRefs.first.book, equals('마르코복음'));
+    });
+  });
+
+  group('Recommendation Engine & Liturgical Guardrails', () {
+    test('produces 4 unique candidates per slot (16 unique total) with zero duplicates', () {
+      final mass = DailyMassClient.fromManualInput(
+        date: DateTime(2026, 4, 26),
+        liturgicalTitle: '부활 제4주일 (성소 주일)',
+        season: LiturgicalSeason.easter,
+        gospelCitation: '요한 10,1-10',
+        psalmCitation: '시편 23',
+        summaryText: '나는 착한 목자다. 양들은 내 목소리를 알아듣는다.',
+      );
+
+      final rec = recommender.recommend(mass);
+      final allUids = <String>{};
+      for (final slot in MassSlot.values) {
+        final list = rec.forSlot(slot);
+        expect(list.length, equals(4), reason: '${slot.shortLabel} must have 4 candidates');
+        for (final c in list) {
+          expect(allUids.add(c.song.uid), isTrue, reason: 'Duplicate song ${c.song.uid} across slots');
+          expect(c.rationale, isNotEmpty);
+        }
+      }
+      expect(allUids.length, equals(16));
+
+      // Verify scripture match surfaced #160 (나는 착한 목자다) or #550 (주님 나의 목자)
+      final recommendedNos = MassSlot.values
+          .expand((s) => rec.forSlot(s))
+          .map((c) => c.song.songNo)
+          .toSet();
+      expect(
+        recommendedNos.contains(160) || recommendedNos.contains(550),
+        isTrue,
+        reason: 'Good Shepherd Sunday should match 요한 10 / 시편 23 songs',
+      );
+    });
+
+    test('Lent strictly blocks Alleluia and Easter/Christmas songs and recommends 황영삼 Lent Mass Ordinary', () {
+      final lentMass = DailyMassClient.fromManualInput(
+        date: DateTime(2026, 3, 1),
+        liturgicalTitle: '사순 제2주일',
+        season: LiturgicalSeason.lent,
+        gospelCitation: '마태 17,1-9',
+        psalmCitation: '시편 51',
+        summaryText: '회개와 자비, 십자가의 길',
+      );
+
+      final rec = recommender.recommend(lentMass);
+      for (final slot in MassSlot.values) {
+        for (final c in rec.forSlot(slot)) {
+          expect(c.song.hasAlleluia, isFalse, reason: 'Alleluia forbidden in Lent: ${c.song.displayLabel}');
+          expect(c.song.themes.contains('성탄'), isFalse);
+          expect(c.song.themes.contains('부활'), isFalse);
+        }
+      }
+
+      // Mass Ordinary in Lent must prioritize 황영삼 with #53 and omit 대영광송 (#51)
+      expect(rec.massOrdinaryRecommendations, isNotEmpty);
+      final topOrdinary = rec.massOrdinaryRecommendations.first;
+      expect(topOrdinary.set.composer, equals('황영삼'));
+      expect(topOrdinary.activeItems.any((e) => e.songNo == 53), isTrue); // 복음환호송(사순시기)
+      expect(topOrdinary.activeItems.any((e) => e.songNo == 59), isTrue); // 신앙의 신비여(사순시기)
+      expect(topOrdinary.activeItems.any((e) => e.partType == 'gloria'), isFalse);
+    });
+
+    test('Advent excludes Christmas-birth songs and omits Gloria', () {
+      final adventMass = DailyMassClient.fromManualInput(
+        date: DateTime(2026, 12, 6),
+        liturgicalTitle: '대림 제2주일',
+        season: LiturgicalSeason.advent,
+        firstReadingCitation: '이사 40,1-5.9-11',
+        gospelCitation: '마르 1,1-8',
+        summaryText: '주님의 길을 마련하여라. 기다림과 회개.',
+      );
+
+      final rec = recommender.recommend(adventMass);
+      for (final slot in MassSlot.values) {
+        for (final c in rec.forSlot(slot)) {
+          expect(
+            c.song.seasonExclusive && c.song.seasons.contains(LiturgicalSeason.christmas),
+            isFalse,
+          );
+        }
+      }
+      expect(
+        rec.massOrdinaryRecommendations.first.activeItems
+            .any((e) => e.partType == 'gloria'),
+        isFalse,
+      );
+    });
+
+    test('manual validation flags Alleluia song during Lent', () {
+      final lentMass = DailyMassClient.fromManualInput(
+        date: DateTime(2026, 3, 1),
+        liturgicalTitle: '사순 제2주일',
+        season: LiturgicalSeason.lent,
+      );
+      final alleluiaSong = repo.findByNumber(426)!; // 알렐루야 시편
+      final warnings = recommender.validateManualPick(alleluiaSong, lentMass);
+      expect(
+        warnings.any((w) => w.code == 'LENT_ALLELUIA_FORBIDDEN'),
+        isTrue,
+      );
+    });
+
+    test('supports cross-hymnal selection (나주노 + 가톨릭 성가) globally and per-slot', () {
+      final adventMass = DailyMassClient.fromManualInput(
+        date: DateTime(2026, 12, 6),
+        liturgicalTitle: '대림 제2주일',
+        season: LiturgicalSeason.advent,
+        firstReadingCitation: '이사 40,1-5',
+        summaryText: '구원의 기다림과 봉헌',
+      );
+
+      // Global cross-selection
+      final bothRec = recommender.recommend(
+        adventMass,
+        crossBookPolicy: CrossBookPolicy.crossBoth,
+      );
+      final booksUsed = MassSlot.values
+          .expand((s) => bothRec.forSlot(s))
+          .map((c) => c.song.bookId)
+          .toSet();
+      expect(booksUsed, containsAll([HymnBookId.najuno, HymnBookId.catholicHymnal]));
+
+      // Per-slot override: 입당/성체 = 가톨릭 성가, 봉헌/파견 = 나주노
+      const customPolicy = CrossBookPolicy(
+        defaultBooks: {HymnBookId.najuno},
+        slotOverrides: {
+          MassSlot.entrance: {HymnBookId.catholicHymnal},
+          MassSlot.communion: {HymnBookId.catholicHymnal},
+        },
+      );
+      final mixRec = recommender.recommend(
+        adventMass,
+        crossBookPolicy: customPolicy,
+      );
+      expect(
+        mixRec.forSlot(MassSlot.entrance).every((c) => c.song.bookId == HymnBookId.catholicHymnal),
+        isTrue,
+      );
+      expect(
+        mixRec.forSlot(MassSlot.offertory).every((c) => c.song.bookId == HymnBookId.najuno),
+        isTrue,
+      );
+    });
+
+    test('excludes recently used hymns from recommendations', () {
+      final mass = DailyMassClient.fromManualInput(
+        date: DateTime(2026, 7, 12),
+        liturgicalTitle: '연중 제15주일',
+        season: LiturgicalSeason.ordinary,
+      );
+      final firstRec = recommender.recommend(mass);
+      final topEntranceUid = firstRec.forSlot(MassSlot.entrance).first.song.uid;
+
+      final secondRec = recommender.recommend(
+        mass,
+        excludedSongUids: {topEntranceUid},
+      );
+      final allSecondUids = MassSlot.values
+          .expand((s) => secondRec.forSlot(s))
+          .map((c) => c.song.uid)
+          .toSet();
+      expect(allSecondUids.contains(topEntranceUid), isFalse);
+    });
+
+    test('Step 1-4: strictly enforces Lent calm penitential, Advent waiting/repentance/hope, and no Eucharistic hymns in Offertory', () {
+      // Step 1: Rank detection
+      expect(
+        DailyMassParser.inferRank('성 요셉 대축일'),
+        equals(LiturgicalRank.solemnity),
+      );
+      expect(
+        DailyMassParser.inferRank('주님 봉헌 축일'),
+        equals(LiturgicalRank.feast),
+      );
+      expect(
+        DailyMassParser.inferRank('대림 제2주일'),
+        equals(LiturgicalRank.sunday),
+      );
+
+      // Step 2: Lent strict calm penitential/Passion/Cross only
+      final lentMass = DailyMassClient.fromManualInput(
+        date: DateTime(2026, 3, 8),
+        liturgicalTitle: '사순 제3주일',
+        season: LiturgicalSeason.lent,
+        summaryText: '회개와 십자가의 길',
+      );
+      final lentRec = recommender.recommend(lentMass);
+      for (final slot in MassSlot.values) {
+        for (final c in lentRec.forSlot(slot)) {
+          expect(c.song.hasForbiddenLentWord, isFalse);
+          expect(c.song.mood, isNot(SongMood.joyful));
+          expect(c.song.isLentCalmPenitential, isTrue,
+              reason: 'Lent candidate must be calm penitential/Passion/Cross: ${c.song.displayLabel}');
+        }
+      }
+
+      // Step 2: Advent blocks Christmas carol #101 & allows only waiting/repentance/hope
+      final adventMass = DailyMassClient.fromManualInput(
+        date: DateTime(2026, 12, 6),
+        liturgicalTitle: '대림 제2주일',
+        season: LiturgicalSeason.advent,
+        summaryText: '주님 오심을 기다리며 회개와 희망을 품으라.',
+      );
+      final carol101 = repo.findByNumber(101, bookId: HymnBookId.catholicHymnal)!;
+      final carolWarnings = recommender.validateManualPick(carol101, adventMass);
+      expect(
+        carolWarnings.any((w) => w.code == 'ADVENT_CHRISTMAS_CONFLICT'),
+        isTrue,
+      );
+      final adventRec = recommender.recommend(adventMass);
+      for (final slot in MassSlot.values) {
+        for (final c in adventRec.forSlot(slot)) {
+          expect(c.song.isChristmasCarol, isFalse);
+          expect(c.song.isAdventAllowedTheme, isTrue,
+              reason: 'Advent candidate must match waiting/repentance/hope: ${c.song.displayLabel}');
+        }
+      }
+
+      // Step 4: Offertory strictly prohibits Eucharistic hymns
+      final ordinaryBreadMass = DailyMassClient.fromManualInput(
+        date: DateTime(2026, 8, 9),
+        liturgicalTitle: '연중 제19주일',
+        season: LiturgicalSeason.ordinary,
+        gospelCitation: '요한 6,41-51',
+        summaryText: '나는 하늘에서 내려온 생명의 빵이다.',
+      );
+      final breadRec = recommender.recommend(
+        ordinaryBreadMass,
+        crossBookPolicy: CrossBookPolicy.crossBoth,
+      );
+      for (final c in breadRec.forSlot(MassSlot.offertory)) {
+        expect(c.song.isEucharisticHymn, isFalse,
+            reason: 'Offertory must never assign Eucharistic hymn: ${c.song.displayLabel}');
+      }
+      final eucharistSong = repo.findByNumber(371)!; // 생명의 양식
+      final offWarnings = recommender.validateManualPick(
+        eucharistSong,
+        ordinaryBreadMass,
+        slot: MassSlot.offertory,
+      );
+      expect(
+        offWarnings.any((w) => w.code == 'OFFERTORY_EUCHARIST_FORBIDDEN'),
+        isTrue,
+      );
+    });
+
+    test('DailyMassBundle loads pre-extracted 1-year JSON (398 days) instantly offline', () async {
+      final bundlePath = p.join(
+        Directory.current.path,
+        'data',
+        'daily_mass_bundle.json',
+      );
+      final bundle = await DailyMassBundle.fromJsonFile(bundlePath);
+      expect(bundle.length, greaterThanOrEqualTo(365));
+
+      final advent2 = bundle.findByDate(DateTime(2026, 12, 6));
+      expect(advent2, isNotNull);
+      expect(advent2!.liturgicalTitle, contains('대림 제2주일'));
+      expect(advent2.season, equals(LiturgicalSeason.advent));
+      expect(advent2.firstReading.scriptureRefs, isNotEmpty);
+
+      final easter2027 = bundle.findByDate(DateTime(2027, 3, 28));
+      expect(easter2027, isNotNull);
+      expect(easter2027!.season, equals(LiturgicalSeason.easter));
+      expect(easter2027.rank, equals(LiturgicalRank.solemnity));
+    });
+  });
+}

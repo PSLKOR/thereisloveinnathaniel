@@ -1,0 +1,17 @@
+# Archives & copyrighted source PDFs (never commit!)
+*.pdf
+*.zip
+
+# Dart / Flutter build artifacts & caches
+**/.dart_tool/
+**/.packages
+**/build/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/pubspec.lock
+
+# Local parish selection history & OS clutter
+**/selection_history.json
+.DS_Store
+Thumbs.db
+*.log

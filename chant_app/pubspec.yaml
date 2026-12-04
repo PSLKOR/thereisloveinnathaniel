@@ -1,0 +1,30 @@
+name: chant_app
+description: "Chant — 『나는 주님께 노래하리라』 & 매일미사 기반 가톨릭 주일미사 성가 선곡 지원 앱"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  material_ui: ^1.1.0
+  cupertino_icons: ^1.0.8
+  path: ^1.9.1
+  chant:
+    path: ../chant_dart_project/chant
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/data/najuno_catalog.json
+    - assets/data/catholic_hymnal_sample.json
+    - assets/data/daily_mass_bundle.json
