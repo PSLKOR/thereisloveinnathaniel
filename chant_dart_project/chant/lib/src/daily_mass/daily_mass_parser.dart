@@ -231,6 +231,71 @@ class DailyMassParser {
     return LiturgicalRank.weekday;
   }
 
+  /// Normalizes a Korean liturgical day title to a canonical key matching
+  /// parish archive records across years (e.g. '대림 제2주일', '부활 제4주일',
+  /// '연중 제18주일', '그리스도왕 대축일').
+  static String canonicalLiturgicalKey(String rawTitle) {
+    final t = rawTitle.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (t.isEmpty) return '';
+    if (t.contains('대림')) {
+      final m = RegExp(r'대림\s*제?\s*(\d)\s*주일').firstMatch(t);
+      if (m != null) return '대림 제${m.group(1)}주일';
+    }
+    if (t.contains('성탄')) return '주님 성탄 대축일';
+    if (t.contains('성가정')) return '성가정 축일';
+    if (t.contains('천주의 성모')) return '천주의 성모 마리아 대축일';
+    if (t.contains('공현')) return '주님 공현 대축일';
+    if (t.contains('세례')) return '주님 세례 축일';
+    if (t.contains('성지') || t.contains('주님 수난')) return '주님 수난 성지 주일';
+    if (t.contains('사순')) {
+      final m = RegExp(r'사순\s*제?\s*(\d)\s*주일').firstMatch(t);
+      if (m != null) return '사순 제${m.group(1)}주일';
+    }
+    if (t.contains('부활 대축일') ||
+        t.contains('예수 부활') ||
+        t.contains('주님 부활')) {
+      return '주님 부활 대축일';
+    }
+    if (t.contains('자비 주일') || t.contains('부활 제2주일')) {
+      return '부활 제2주일';
+    }
+    if (t.contains('부활')) {
+      final m = RegExp(r'부활\s*제?\s*(\d)\s*주일').firstMatch(t);
+      if (m != null) return '부활 제${m.group(1)}주일';
+    }
+    if (t.contains('승천') && t.contains('성모')) return '성모 승천 대축일';
+    if (t.contains('승천')) return '주님 승천 대축일';
+    if (t.contains('성령')) return '성령 강림 대축일';
+    if (t.contains('삼위일체')) return '지극히 거룩하신 삼위일체 대축일';
+    if (t.contains('성체 성혈') || t.contains('성체성혈')) {
+      return '그리스도의 성체 성혈 대축일';
+    }
+    if (t.contains('그리스도왕') || t.contains('그리스도 왕')) {
+      return '그리스도왕 대축일';
+    }
+    if (t.contains('김대건') && t.contains('정하상')) {
+      return '성 김대건 안드레아와 동료 순교자들 대축일';
+    }
+    if (t.contains('김대건')) return '성 김대건 안드레아 사제 순교자 대축일';
+    if (t.contains('베드로') && t.contains('바오로')) {
+      return '성 베드로와 성 바오로 사도 대축일';
+    }
+    if (t.contains('모든 성인')) return '모든 성인 대축일';
+    if (t.contains('위령')) return '위령의 날';
+    if (t.contains('봉헌 축일')) return '주님 봉헌 축일';
+    if (t.contains('십자가 현양')) return '성 십자가 현양 축일';
+    if (t.contains('변모')) return '주님의 거룩한 변모 축일';
+    if (t.contains('라테라노') || t.contains('라테리노')) {
+      return '라테라노 대성전 봉헌 축일';
+    }
+    if (t.contains('민족의 화해')) return '민족의 화해와 일치를 위한 기도의 날';
+    if (t.contains('전교') && !t.contains('연중')) return '전교 주일';
+    if (t.contains('하느님의 말씀') && !t.contains('연중')) return '연중 제3주일';
+    final ord = RegExp(r'연중\s*제?\s*(\d{1,2})\s*주일').firstMatch(t);
+    if (ord != null) return '연중 제${ord.group(1)}주일';
+    return t.replaceAll(RegExp(r'\([^)]*\)'), '').trim();
+  }
+
   /// Extracts keyword themes strictly from [text] (without seasonal baselines),
   /// used for matching 입당송, 영성체송, 제1독서, and 복음 independently.
   static List<String> extractThemesFromText(String text, {int maxThemes = 6}) {

@@ -65,6 +65,49 @@ enum LiturgicalSeason {
   }
 }
 
+/// 3-year Roman Catholic Sunday Lectionary cycle (가해 · 나해 · 다해).
+enum LectionaryCycle {
+  yearA('A', '가해'),
+  yearB('B', '나해'),
+  yearC('C', '다해');
+
+  const LectionaryCycle(this.code, this.koreanName);
+
+  final String code;
+  final String koreanName;
+
+  static LectionaryCycle fromCode(String code) {
+    return LectionaryCycle.values.firstWhere(
+      (e) =>
+          e.code.toUpperCase() == code.toUpperCase() ||
+          e.koreanName == code ||
+          e.name == code,
+      orElse: () => LectionaryCycle.yearA,
+    );
+  }
+
+  /// Liturgical year begins on the 1st Sunday of Advent (Sunday on or after Nov 27).
+  static int liturgicalYearForDate(DateTime date) {
+    final nov27 = DateTime(date.year, 11, 27);
+    final offsetToSun = (DateTime.sunday - nov27.weekday) % 7;
+    final advent1 = DateTime(date.year, 11, 27 + offsetToSun);
+    final dayOnly = DateTime(date.year, date.month, date.day);
+    return !dayOnly.isBefore(advent1) ? date.year + 1 : date.year;
+  }
+
+  /// Computes the 3-year Sunday Lectionary cycle for [date].
+  /// - liturgicalYear % 3 == 1 -> 가해 (Year A, e.g. 2023, 2026)
+  /// - liturgicalYear % 3 == 2 -> 나해 (Year B, e.g. 2024, 2027)
+  /// - liturgicalYear % 3 == 0 -> 다해 (Year C, e.g. 2025, 2028)
+  static LectionaryCycle forDate(DateTime date) {
+    return switch (liturgicalYearForDate(date) % 3) {
+      1 => LectionaryCycle.yearA,
+      2 => LectionaryCycle.yearB,
+      _ => LectionaryCycle.yearC,
+    };
+  }
+}
+
 /// Liturgical celebration rank (전례 등급: 대축일 · 축일 · 주일 · 기념일 · 평일).
 enum LiturgicalRank {
   solemnity('solemnity', '대축일'),

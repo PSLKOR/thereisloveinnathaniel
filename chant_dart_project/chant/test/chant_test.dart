@@ -390,4 +390,118 @@ void main() {
       expect(easter2027.rank, equals(LiturgicalRank.solemnity));
     });
   });
+
+  group('3-Year Lectionary Cycle & 12-Year Parish Archive', () {
+    test('calculates A/B/C lectionary cycle accurately across Advent boundary', () {
+      // 2026 liturgical year (가해): ends Nov 22, 2026 (Christ the King)
+      expect(LectionaryCycle.liturgicalYearForDate(DateTime(2026, 4, 5)), equals(2026));
+      expect(LectionaryCycle.forDate(DateTime(2026, 4, 5)), equals(LectionaryCycle.yearA));
+      expect(LectionaryCycle.forDate(DateTime(2026, 11, 22)), equals(LectionaryCycle.yearA));
+
+      // 2027 liturgical year (나해): begins 1st Sunday of Advent (Nov 29, 2026)
+      expect(LectionaryCycle.liturgicalYearForDate(DateTime(2026, 11, 29)), equals(2027));
+      expect(LectionaryCycle.forDate(DateTime(2026, 11, 29)), equals(LectionaryCycle.yearB));
+      expect(LectionaryCycle.forDate(DateTime(2026, 12, 6)), equals(LectionaryCycle.yearB));
+      expect(LectionaryCycle.forDate(DateTime(2027, 3, 28)), equals(LectionaryCycle.yearB));
+
+      // 2028 liturgical year (다해): begins Nov 28, 2027
+      expect(LectionaryCycle.liturgicalYearForDate(DateTime(2027, 11, 28)), equals(2028));
+      expect(LectionaryCycle.forDate(DateTime(2027, 11, 28)), equals(LectionaryCycle.yearC));
+    });
+
+    test('loads 12-year parish archive JSON and matches 3-year cycle twins first', () async {
+      final archivePath = p.join(
+        Directory.current.path,
+        'data',
+        'parish_archive.json',
+      );
+      final archive = await ParishArchive.fromJsonFile(archivePath);
+      expect(archive.length, greaterThanOrEqualTo(600));
+
+      final cycles = archive.records.map((r) => r.cycle).toSet();
+      expect(cycles, containsAll([LectionaryCycle.yearA, LectionaryCycle.yearB, LectionaryCycle.yearC]));
+
+      // 2026-12-06 is 2027 liturgical year (나해) 대림 제2주일 -> must sort 나해 twins first
+      final advent2B = DailyMassClient.fromManualInput(
+        date: DateTime(2026, 12, 6),
+        liturgicalTitle: '대림 제2주일 (인권 주일)',
+        season: LiturgicalSeason.advent,
+        firstReadingCitation: '이사 40,1-5.9-11',
+        gospelCitation: '마르 1,1-8',
+        summaryText: '주님의 길을 마련하여라. 기다림과 회개.',
+      );
+      final matches = archive.matchingRecordsForMass(advent2B);
+      expect(matches, isNotEmpty);
+      expect(matches.first.cycle, equals(LectionaryCycle.yearB));
+
+      // Recommender with archive should elevate 3-year cycle matches and attach parishHistoryNote
+      final recWithArchive = HymnRecommender(repo, parishArchive: archive)
+          .recommend(advent2B, useParishArchive: true);
+      expect(
+        recWithArchive.appliedRules.any((r) => r.contains('3년 전례 주기(나해)')),
+        isTrue,
+      );
+      final allCandidates = MassSlot.values.expand((s) => recWithArchive.forSlot(s)).toList();
+      expect(
+        allCandidates.any((c) => c.parishHistoryNote != null && c.parishHistoryNote!.contains('나해')),
+        isTrue,
+        reason: 'At least one candidate should highlight 3-year cycle (나해) parish match',
+      );
+    });
+
+    test('parish archive NEVER overrides Lent Alleluia or Offertory Eucharist guardrails', () {
+      // Synthetic historical record that violates Lent Alleluia & Offertory Eucharist bans
+      final naughtyArchive = ParishArchive(
+        records: [
+          ParishSundayRecord(
+            date: '2024-03-03',
+            liturgicalYear: 2024,
+            cycle: LectionaryCycle.yearB,
+            liturgicalKey: '사순 제3주일',
+            rawTitle: '사순 제3주일',
+            slots: {
+              MassSlot.entrance: const [
+                ParishSongEntry(
+                  uid: 'najuno:426',
+                  songNo: 426,
+                  title: '알렐루야 시편',
+                  bookId: 'najuno',
+                  raw: '426 알렐루야 시편',
+                ),
+              ],
+              MassSlot.offertory: const [
+                ParishSongEntry(
+                  uid: 'najuno:371',
+                  songNo: 371,
+                  title: '생명의 양식',
+                  bookId: 'najuno',
+                  raw: '371 생명의 양식',
+                ),
+              ],
+            },
+          ),
+        ],
+      );
+
+      final lent3B = DailyMassClient.fromManualInput(
+        date: DateTime(2027, 2, 28),
+        liturgicalTitle: '사순 제3주일',
+        season: LiturgicalSeason.lent,
+        summaryText: '회개와 십자가의 길',
+      );
+
+      final rec = HymnRecommender(repo, parishArchive: naughtyArchive)
+          .recommend(lent3B, useParishArchive: true);
+      for (final slot in MassSlot.values) {
+        for (final c in rec.forSlot(slot)) {
+          expect(c.song.hasAlleluia, isFalse);
+          expect(c.song.songNo, isNot(426));
+        }
+      }
+      for (final c in rec.forSlot(MassSlot.offertory)) {
+        expect(c.song.isEucharisticHymn, isFalse);
+        expect(c.song.songNo, isNot(371));
+      }
+    });
+  });
 }

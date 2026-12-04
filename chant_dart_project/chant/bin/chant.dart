@@ -46,6 +46,7 @@ Future<void> main(List<String> arguments) async {
       help: '출력 형식',
     )
     ..addOption('exclude-weeks', defaultsTo: '6', help: '최근 N주 중복 방지 기간')
+    ..addFlag('parish-archive', defaultsTo: true, help: '본당 12년 이력 및 3년 전례 주기 반영')
     ..addFlag('offline-sample', negatable: false, help: '오프라인 샘플(대림/부활/사순) 사용')
     ..addOption('season', help: '오프라인 수동 모드 전례 시기 (advent/christmas/lent/easter/ordinary)')
     ..addOption('title', help: '오프라인 수동 모드 전례일명')
@@ -180,12 +181,18 @@ Future<void> _handleRecommend(
     excludeWeeks: excludeWeeks,
   );
 
-  final recommender = HymnRecommender(repo);
+  final parishArchive = await ParishArchive.fromJsonFile(
+    p.join(dataDir, 'parish_archive.json'),
+  );
+  final useParishArchive = cmd['parish-archive'] as bool;
+
+  final recommender = HymnRecommender(repo, parishArchive: parishArchive);
   final rec = recommender.recommend(
     mass,
     candidatesPerSlot: count,
     crossBookPolicy: policy,
     excludedSongUids: recentUids,
+    useParishArchive: useParishArchive,
   );
 
   switch (cmd['format'] as String) {

@@ -28,3 +28,4 @@ flutter:
     - assets/data/najuno_catalog.json
     - assets/data/catholic_hymnal_sample.json
     - assets/data/daily_mass_bundle.json
+    - assets/data/parish_archive.json

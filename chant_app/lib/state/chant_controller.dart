@@ -21,15 +21,18 @@ class ChantController extends ChangeNotifier {
   ChantController({
     SongRepository? initialRepository,
     DailyMassBundle? initialMassBundle,
+    ParishArchive? initialParishArchive,
     this._historyStore,
     this._massClient,
     this._autoFetchOnline = true,
   }) : _repo = initialRepository,
-       _massBundle = initialMassBundle ?? DailyMassBundle.empty;
+       _massBundle = initialMassBundle ?? DailyMassBundle.empty,
+       _parishArchive = initialParishArchive ?? ParishArchive.empty;
 
   final bool _autoFetchOnline;
   SongRepository? _repo;
   DailyMassBundle _massBundle;
+  ParishArchive _parishArchive;
   SelectionHistoryStore? _historyStore;
   DailyMassClient? _massClient;
 
@@ -46,6 +49,7 @@ class ChantController extends ChangeNotifier {
 
   int _candidatesPerSlot = 4;
   int _excludeWeeks = 6;
+  bool _useParishArchive = true;
   BookSelectionMode _bookMode = BookSelectionMode.najuno;
   Map<MassSlot, Set<HymnBookId>> _slotBookOverrides = {};
 
@@ -67,6 +71,16 @@ class ChantController extends ChangeNotifier {
   bool get isOfflineFallback => _isOfflineFallback;
   bool get isFromLocalBundle => _isFromLocalBundle;
   DailyMassBundle get massBundle => _massBundle;
+  ParishArchive get parishArchive => _parishArchive;
+  bool get useParishArchive => _useParishArchive;
+
+  /// Historical parish Sunday records matching the currently loaded Mass,
+  /// sorted with exact 3-year cycle twins first.
+  List<ParishSundayRecord> get matchingParishHistory {
+    final mass = _dailyMass;
+    if (mass == null || _parishArchive.isEmpty) return const [];
+    return _parishArchive.matchingRecordsForMass(mass);
+  }
 
   SongRepository? get repository => _repo;
   DateTime get selectedDate => _selectedDate;
@@ -121,6 +135,16 @@ class ChantController extends ChangeNotifier {
           _massBundle = DailyMassBundle.fromJsonString(bundleJson);
         } catch (_) {
           // Optional asset: fall back cleanly to online/manual if absent.
+        }
+      }
+
+      if (_parishArchive.isEmpty) {
+        try {
+          final archiveJson =
+              await rootBundle.loadString('assets/data/parish_archive.json');
+          _parishArchive = ParishArchive.fromJsonString(archiveJson);
+        } catch (_) {
+          // Optional asset: continue cleanly without parish archive if absent.
         }
       }
 
@@ -272,6 +296,15 @@ class ChantController extends ChangeNotifier {
     if (_candidatesPerSlot == clamped) return;
     _candidatesPerSlot = clamped;
     _recomputeRecommendation(resetConfirmed: false);
+    notifyListeners();
+  }
+
+  /// Toggles whether the 12-year parish archive & 3-year cycle boost is applied.
+  void setUseParishArchive(bool enabled) {
+    if (_useParishArchive == enabled) return;
+    _useParishArchive = enabled;
+    _clearRerollExclusions();
+    _recomputeRecommendation(resetConfirmed: true);
     notifyListeners();
   }
 
@@ -573,12 +606,16 @@ class ChantController extends ChangeNotifier {
       ..._recentUids,
       for (final set in _rerollExcludedBySlot.values) ...set,
     };
-    return HymnRecommender(_repo!).recommend(
+    return HymnRecommender(
+      _repo!,
+      parishArchive: _parishArchive,
+    ).recommend(
       _dailyMass!,
       candidatesPerSlot: _candidatesPerSlot,
       crossBookPolicy: crossBookPolicy,
       excludedSongUids: allExcluded,
       ordinaryLimit: 3,
+      useParishArchive: _useParishArchive,
     );
   }
 

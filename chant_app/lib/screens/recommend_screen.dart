@@ -27,6 +27,7 @@ class RecommendScreen extends StatefulWidget {
 
 class _RecommendScreenState extends State<RecommendScreen> {
   bool _showRules = false;
+  bool _showParishHistory = false;
 
   ChantController get ctrl => widget.controller;
 
@@ -264,6 +265,14 @@ class _RecommendScreenState extends State<RecommendScreen> {
                           child: LinearProgressIndicator(),
                         ),
                       _buildMassBriefingCard(context, mass, rec),
+                      if (ctrl.matchingParishHistory.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        _buildParishHistoryCard(
+                          context,
+                          mass,
+                          ctrl.matchingParishHistory,
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       _buildOptionsBar(context),
                       const SizedBox(height: 14),
@@ -471,6 +480,10 @@ class _RecommendScreenState extends State<RecommendScreen> {
                             color: cs.primary,
                           ),
                           _PillBadge(
+                            label: '${mass.cycle.koreanName} (${mass.liturgicalYear})',
+                            color: const Color(0xFF00695C),
+                          ),
+                          _PillBadge(
                             label: mass.rank.koreanName,
                             color: mass.isSolemnityOrFeast
                                 ? cs.tertiary
@@ -603,6 +616,184 @@ class _RecommendScreenState extends State<RecommendScreen> {
     );
   }
 
+  Widget _buildParishHistoryCard(
+    BuildContext context,
+    DailyMass mass,
+    List<ParishSundayRecord> records,
+  ) {
+    final tt = Theme.of(context).textTheme;
+    const tealAccent = Color(0xFF00695C);
+    final sameCycleRecords =
+        records.where((r) => r.cycle == mass.cycle).toList();
+    final visibleRecords = _showParishHistory
+        ? records
+        : (sameCycleRecords.isNotEmpty
+            ? sameCycleRecords.take(1).toList()
+            : records.take(1).toList());
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () =>
+                  setState(() => _showParishHistory = !_showParishHistory),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  children: [
+                    const Icon(Icons.history_edu_outlined,
+                        size: 20, color: tealAccent),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            '역대 우리 성당 같은 주일 성가표',
+                            style: tt.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          _PillBadge(
+                            label:
+                                '총 ${records.length}년 · ${mass.cycle.koreanName} ${sameCycleRecords.length}건',
+                            color: tealAccent,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      _showParishHistory ? '접기' : '전체 보기',
+                      style: tt.labelMedium?.copyWith(
+                        color: tealAccent,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Icon(
+                      _showParishHistory
+                          ? Icons.expand_less
+                          : Icons.expand_more,
+                      size: 20,
+                      color: tealAccent,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (var i = 0; i < visibleRecords.length; i++) ...[
+              _buildParishRecordRow(context, mass, visibleRecords[i]),
+              if (i < visibleRecords.length - 1) const SizedBox(height: 8),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildParishRecordRow(
+    BuildContext context,
+    DailyMass mass,
+    ParishSundayRecord rec,
+  ) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    const tealAccent = Color(0xFF00695C);
+    final isSameCycle = rec.cycle == mass.cycle;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: isSameCycle
+            ? tealAccent.withValues(alpha: 0.07)
+            : cs.surfaceContainerHighest.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: isSameCycle
+              ? tealAccent.withValues(alpha: 0.35)
+              : cs.outlineVariant.withValues(alpha: 0.7),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                '${rec.date} (${rec.rawTitle})',
+                style: tt.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              if (isSameCycle)
+                _MicroTag(
+                  label: '★ 3년 주기 일치 (${rec.cycle.koreanName})',
+                  color: tealAccent,
+                  filled: true,
+                )
+              else
+                _MicroTag(
+                  label: rec.cycle.koreanName,
+                  color: cs.onSurfaceVariant,
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final slot in MassSlot.values)
+                if (rec.forSlot(slot).isNotEmpty)
+                  for (final entry in rec.forSlot(slot))
+                    _buildParishSongChip(context, slot, entry),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildParishSongChip(
+    BuildContext context,
+    MassSlot slot,
+    ParishSongEntry entry,
+  ) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final song = entry.uid != null ? ctrl.findSongByUid(entry.uid!) : null;
+
+    final chip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: Text(
+        '${slot.shortLabel}: ${entry.shortDisplay}',
+        style: tt.bodySmall?.copyWith(
+          fontWeight: song != null ? FontWeight.w600 : FontWeight.w400,
+          color: song != null ? cs.onSurface : cs.onSurfaceVariant,
+        ),
+      ),
+    );
+
+    if (song == null) return chip;
+    return InkWell(
+      borderRadius: BorderRadius.circular(7),
+      onTap: () => _openSongDetail(song, slot),
+      child: chip,
+    );
+  }
+
   Widget _buildOptionsBar(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Card(
@@ -651,6 +842,13 @@ class _RecommendScreenState extends State<RecommendScreen> {
               runSpacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
+                if (ctrl.parishArchive.isNotEmpty)
+                  FilterChip(
+                    avatar: const Icon(Icons.history_edu_outlined, size: 16),
+                    label: const Text('본당 3년주기 반영'),
+                    selected: ctrl.useParishArchive,
+                    onSelected: ctrl.setUseParishArchive,
+                  ),
                 DropdownButtonHideUnderline(
                   child: DropdownButton<int>(
                     value: ctrl.candidatesPerSlot,
@@ -1198,6 +1396,12 @@ class _CandidateTile extends StatelessWidget {
                               _MicroTag(
                                 label: '★ ${candidate.matchedScriptures.first}',
                                 color: cs.primary,
+                                filled: true,
+                              ),
+                            if (candidate.parishHistoryNote != null)
+                              _MicroTag(
+                                label: '⛪ ${candidate.parishHistoryNote!}',
+                                color: const Color(0xFF00695C),
                                 filled: true,
                               ),
                           ],

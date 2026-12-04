@@ -78,6 +78,12 @@ class DailyMass {
       rank == LiturgicalRank.solemnity ||
       rank == LiturgicalRank.feast;
 
+  /// 3-year Sunday Lectionary cycle (가해 / 나해 / 다해).
+  LectionaryCycle get cycle => LectionaryCycle.forDate(date);
+
+  /// Liturgical year number (starts on 1st Sunday of Advent).
+  int get liturgicalYear => LectionaryCycle.liturgicalYearForDate(date);
+
   final ReadingSection entranceAntiphon;
   final String collectPrayer;
   final ReadingSection firstReading;

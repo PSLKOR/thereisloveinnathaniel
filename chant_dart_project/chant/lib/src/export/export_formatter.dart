@@ -17,7 +17,7 @@ class ExportFormatter {
     buf.writeln(' [Chant] 주일미사 성가 추천 결과');
     buf.writeln('====================================================================');
     buf.writeln(' 날짜   : ${m.formattedDate}');
-    buf.writeln(' 전례일 : [${m.color.shortKorean}] ${m.liturgicalTitle} (${m.season.koreanName} · ${m.rank.koreanName})');
+    buf.writeln(' 전례일 : [${m.color.shortKorean}] ${m.liturgicalTitle} (${m.season.koreanName} · ${m.cycle.koreanName} · ${m.rank.koreanName})');
     if (m.subtitle.isNotEmpty) {
       buf.writeln(' 부제   : ${m.subtitle}');
     }
@@ -93,7 +93,7 @@ class ExportFormatter {
     final m = rec.dailyMass;
     final buf = StringBuffer();
     buf.writeln('✝️ ${m.formattedDate} ${m.liturgicalTitle} 성가표');
-    buf.writeln('(${m.season.koreanName} · ${m.color.koreanName})');
+    buf.writeln('(${m.season.koreanName} · ${m.cycle.koreanName} · ${m.color.koreanName})');
     buf.writeln('');
 
     for (final slot in MassSlot.values) {

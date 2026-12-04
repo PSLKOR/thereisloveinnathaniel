@@ -1,4 +1,5 @@
 import '../daily_mass/daily_mass_parser.dart';
+import '../data/parish_archive.dart';
 import '../data/song_repository.dart';
 import '../models/daily_mass.dart';
 import '../models/hymnal.dart';
@@ -20,13 +21,16 @@ class HymnRecommender {
     this.repository, {
     LiturgicalRuleEngine? ruleEngine,
     MassOrdinaryRecommender? ordinaryRecommender,
+    ParishArchive? parishArchive,
   })  : _rules = ruleEngine ?? const LiturgicalRuleEngine(),
         _ordinaryRecommender =
-            ordinaryRecommender ?? MassOrdinaryRecommender(repository);
+            ordinaryRecommender ?? MassOrdinaryRecommender(repository),
+        _parishArchive = parishArchive ?? ParishArchive.empty;
 
   final SongRepository repository;
   final LiturgicalRuleEngine _rules;
   final MassOrdinaryRecommender _ordinaryRecommender;
+  final ParishArchive _parishArchive;
 
   /// Generates a complete [MassRecommendation] for [mass].
   MassRecommendation recommend(
@@ -35,7 +39,9 @@ class HymnRecommender {
     CrossBookPolicy crossBookPolicy = CrossBookPolicy.najunoOnly,
     Set<String> excludedSongUids = const {},
     int ordinaryLimit = 2,
+    bool useParishArchive = true,
   }) {
+    final activeArchive = useParishArchive ? _parishArchive : ParishArchive.empty;
     final usedAcrossSlots = <String>{};
     final candidatesBySlot = <MassSlot, List<HymnCandidate>>{};
 
@@ -91,7 +97,15 @@ class HymnRecommender {
       }
 
       final scored = pool
-          .map((song) => _scoreSong(song, slot, mass, sectionKeywords))
+          .map(
+            (song) => _scoreSong(
+              song,
+              slot,
+              mass,
+              sectionKeywords,
+              activeArchive,
+            ),
+          )
           .toList()
         ..sort((a, b) {
           final cmp = b.totalScore.compareTo(a.totalScore);
@@ -104,6 +118,7 @@ class HymnRecommender {
         mass: mass,
         count: candidatesPerSlot,
         allowedBooks: allowedBooks,
+        archive: activeArchive,
       );
 
       for (final c in picked) {
@@ -132,6 +147,19 @@ class HymnRecommender {
       mass,
       excludedRecentCount: excludedSongUids.length,
     );
+    if (activeArchive.isNotEmpty) {
+      final matchedDays = activeArchive.matchingRecordsForMass(mass);
+      final sameCycleCount =
+          matchedDays.where((r) => r.cycle == mass.cycle).length;
+      final detail = sameCycleCount > 0
+          ? ' (동일 주일·${mass.cycle.koreanName} $sameCycleCount건)'
+          : (matchedDays.isNotEmpty
+              ? ' (동일 주일 역대 ${matchedDays.length}건)'
+              : '');
+      activeRules.add(
+        '본당 역대 이력(${activeArchive.length}주) · 3년 전례 주기(${mass.cycle.koreanName}) 매칭 반영$detail',
+      );
+    }
 
     return MassRecommendation(
       dailyMass: mass,
@@ -160,6 +188,7 @@ class HymnRecommender {
     MassSlot slot,
     DailyMass mass,
     _SectionKeywords kw,
+    ParishArchive archive,
   ) {
     final isOrdinary = mass.season == LiturgicalSeason.ordinary;
     // Step 3: Maximize Gospel/Reading matching weight during Ordinary Time.
@@ -420,7 +449,16 @@ class HymnRecommender {
       slotFitScore += 2.0;
     }
 
-    final totalScore = scriptureScore + themeScore + slotFitScore;
+    // --- Signal 4: 3-Year Lectionary Cycle & Parish Archive Match (-6 ~ +22) ---
+    // Note: Hard liturgical guardrails (Step 1-4) already ran in Stage 1, so
+    // historical parish records can NEVER override Lent/Advent/Offertory bans.
+    final parishMatch = archive.isNotEmpty
+        ? archive.matchForSong(song.uid, mass, slot)
+        : null;
+    final parishScore = parishMatch?.computeScore() ?? 0.0;
+    final parishHistoryNote = parishMatch?.describeReason(mass.cycle);
+
+    final totalScore = scriptureScore + themeScore + slotFitScore + parishScore;
     return _ScoredSong(
       song: song,
       slot: slot,
@@ -428,6 +466,9 @@ class HymnRecommender {
       scriptureScore: scriptureScore,
       themeScore: themeScore,
       slotFitScore: slotFitScore,
+      parishScore: parishScore,
+      parishMatch: parishMatch,
+      parishHistoryNote: parishHistoryNote,
       matchedScriptures: matchedScriptures,
       matchedThemes: matchedThemes,
       slotSpecificNotes: slotSpecificNotes,
@@ -478,6 +519,7 @@ class HymnRecommender {
     required DailyMass mass,
     required int count,
     required Set<HymnBookId> allowedBooks,
+    required ParishArchive archive,
   }) {
     if (ranked.isEmpty || count <= 0) return const [];
 
@@ -535,17 +577,24 @@ class HymnRecommender {
       if (second != null) selected.add(second);
     }
 
-    // 3. Role 3: 회중 친숙
+    // 3. Role 3: 회중 친숙 (본당 애창곡 우선, 없으면 회중 부르기 쉬운 곡)
     if (selected.length < count) {
-      final friendly = pickBestWhere(
-        CandidateRole.congregationFriendly,
-        (s) => s.song.singability == Singability.easy,
-        minScoreRatio: 0.60,
-      );
+      final friendly = (archive.isNotEmpty
+              ? pickBestWhere(
+                  CandidateRole.congregationFriendly,
+                  (s) => (s.parishMatch?.totalPlayCount ?? 0) >= 3,
+                  minScoreRatio: 0.58,
+                )
+              : null) ??
+          pickBestWhere(
+            CandidateRole.congregationFriendly,
+            (s) => s.song.singability == Singability.easy,
+            minScoreRatio: 0.60,
+          );
       if (friendly != null) selected.add(friendly);
     }
 
-    // 4. Role 4: 신선한 대안
+    // 4. Role 4: 신선한 대안 (본당 12년 이력에서 거의 안 불린 숨은 명곡 우선)
     if (selected.length < count) {
       HymnCandidate? alt;
       if (slot == MassSlot.recessional && mass.isMarianContext) {
@@ -553,6 +602,13 @@ class HymnRecommender {
           CandidateRole.freshAlternative,
           (s) => s.song.isMarian,
           minScoreRatio: 0.50,
+        );
+      }
+      if (alt == null && archive.isNotEmpty) {
+        alt = pickBestWhere(
+          CandidateRole.freshAlternative,
+          (s) => (s.parishMatch?.totalPlayCount ?? 0) <= 1,
+          minScoreRatio: 0.56,
         );
       }
       alt ??= pickBestWhere(
@@ -584,6 +640,9 @@ class HymnRecommender {
     if (item.matchedScriptures.isNotEmpty) {
       reasons.add('${item.matchedScriptures.first} 직접 연결');
     }
+    if (item.parishHistoryNote != null) {
+      reasons.add(item.parishHistoryNote!);
+    }
     if (item.slotSpecificNotes.isNotEmpty) {
       reasons.add(item.slotSpecificNotes.first);
     }
@@ -609,7 +668,9 @@ class HymnRecommender {
       scriptureScore: item.scriptureScore,
       themeScore: item.themeScore,
       slotFitScore: item.slotFitScore,
+      parishScore: item.parishScore,
       rationale: reasons.join(' / '),
+      parishHistoryNote: item.parishHistoryNote,
       matchedScriptures: item.matchedScriptures,
       matchedThemes: item.matchedThemes,
     );
@@ -653,6 +714,9 @@ class _ScoredSong {
     required this.scriptureScore,
     required this.themeScore,
     required this.slotFitScore,
+    required this.parishScore,
+    required this.parishMatch,
+    required this.parishHistoryNote,
     required this.matchedScriptures,
     required this.matchedThemes,
     required this.slotSpecificNotes,
@@ -664,6 +728,9 @@ class _ScoredSong {
   final double scriptureScore;
   final double themeScore;
   final double slotFitScore;
+  final double parishScore;
+  final ParishCycleMatch? parishMatch;
+  final String? parishHistoryNote;
   final List<String> matchedScriptures;
   final List<String> matchedThemes;
   final List<String> slotSpecificNotes;

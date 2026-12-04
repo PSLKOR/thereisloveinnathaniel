@@ -77,7 +77,9 @@ class HymnCandidate {
     required this.scriptureScore,
     required this.themeScore,
     required this.slotFitScore,
+    this.parishScore = 0.0,
     required this.rationale,
+    this.parishHistoryNote,
     this.matchedScriptures = const [],
     this.matchedThemes = const [],
   });
@@ -89,7 +91,9 @@ class HymnCandidate {
   final double scriptureScore;
   final double themeScore;
   final double slotFitScore;
+  final double parishScore;
   final String rationale;
+  final String? parishHistoryNote;
   final List<String> matchedScriptures;
   final List<String> matchedThemes;
 
@@ -101,11 +105,13 @@ class HymnCandidate {
         'slot': slot.code,
         'role': role.koreanLabel,
         'totalScore': double.parse(totalScore.toStringAsFixed(1)),
+        if (parishScore != 0.0)
+          'parishScore': double.parse(parishScore.toStringAsFixed(1)),
         'rationale': rationale,
+        if (parishHistoryNote != null) 'parishHistoryNote': parishHistoryNote,
         if (matchedScriptures.isNotEmpty)
           'matchedScriptures': matchedScriptures,
         if (matchedThemes.isNotEmpty) 'matchedThemes': matchedThemes,
-        if (song.keySignature != null) 'keySignature': song.keySignature,
         if (song.pdfPageStart != null) 'pdfPageStart': song.pdfPageStart,
       };
 }
@@ -159,6 +165,7 @@ class MassRecommendation {
         'date': dailyMass.formattedDate,
         'liturgicalTitle': dailyMass.liturgicalTitle,
         'season': dailyMass.season.koreanName,
+        'cycle': dailyMass.cycle.koreanName,
         'color': dailyMass.color.koreanName,
         'themes': dailyMass.extractedThemes,
         'appliedRules': appliedRules,

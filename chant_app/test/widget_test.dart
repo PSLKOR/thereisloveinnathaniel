@@ -32,6 +32,11 @@ void main() {
     expect(controller.massBundle.length, greaterThanOrEqualTo(365));
     expect(controller.isFromLocalBundle, isTrue);
 
+    // Verify 12-year parish archive JSON loaded offline (624 Sundays)
+    expect(controller.parishArchive.length, greaterThanOrEqualTo(600));
+    expect(controller.useParishArchive, isTrue);
+    expect(find.text('본당 3년주기 반영'), findsOneWidget);
+
     // Verify all 4 Mass slots are rendered with 4 candidates each.
     expect(find.textContaining('입당 성가 (후보 4곡)'), findsOneWidget);
     expect(find.textContaining('봉헌 성가 (후보 4곡)'), findsOneWidget);
