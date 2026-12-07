@@ -15,3 +15,8 @@
 .DS_Store
 Thumbs.db
 *.log
+
+# Node / Vite web build artifacts
+**/node_modules/
+**/dist/
+*.tsbuildinfo

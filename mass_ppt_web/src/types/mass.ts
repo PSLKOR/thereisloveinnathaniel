@@ -1,0 +1,245 @@
+export type LiturgicalSeason = 'advent' | 'christmas' | 'lent' | 'easter' | 'ordinary';
+export type LiturgicalColor = 'violet' | 'white' | 'red' | 'green' | 'rose';
+export type LiturgicalRank = 'solemnity' | 'feast' | 'sunday' | 'memorial' | 'weekday';
+
+export interface ScriptureRef {
+  book: string;
+  chapter?: number;
+  verseStart?: number;
+  verseEnd?: number;
+  raw?: string;
+}
+
+export interface MassReadingSlot {
+  slotName: string;
+  heading?: string;
+  citation?: string;
+  scriptureRefs?: ScriptureRef[];
+  body: string;
+}
+
+export interface DailyMassDay {
+  date: string;
+  liturgicalTitle: string;
+  season: LiturgicalSeason;
+  color: LiturgicalColor;
+  rank: LiturgicalRank;
+  subtitle?: string;
+  entranceAntiphon?: MassReadingSlot;
+  collectPrayer?: string;
+  firstReading?: MassReadingSlot;
+  responsorialPsalm?: MassReadingSlot;
+  secondReading?: MassReadingSlot;
+  gospelAcclamation?: MassReadingSlot;
+  gospel?: MassReadingSlot;
+  prayerOverOfferings?: string;
+  communionAntiphon?: MassReadingSlot;
+  prayerAfterCommunion?: string;
+  extractedThemes?: string[];
+}
+
+export interface DailyMassBundle {
+  source: string;
+  fromDate: string;
+  toDate: string;
+  count: number;
+  generatedAt: string;
+  days: Record<string, DailyMassDay>;
+}
+
+export interface SongEntry {
+  bookId: string;
+  songNo: number;
+  title: string;
+  bookCategory: string;
+  scriptureRefs: ScriptureRef[];
+  seasons: LiturgicalSeason[];
+  seasonExclusive: boolean;
+  hasAlleluia: boolean;
+  isMarian: boolean;
+  slotScores: {
+    entrance: number;
+    offertory: number;
+    communion: number;
+    recessional: number;
+  };
+  themes: string[];
+  mood: string;
+  singability: string;
+  pdfPageStart?: number;
+  pdfPageEnd?: number;
+  semanticSummary?: string;
+}
+
+export interface MassOrdinaryItem {
+  bookId: string;
+  songNo: number;
+  composer: string;
+  title: string;
+  partType: string;
+}
+
+export interface NajunoCatalog {
+  bookId: string;
+  bookTitle: string;
+  edition: string;
+  totalSongs: number;
+  massOrdinary: MassOrdinaryItem[];
+  songs: SongEntry[];
+}
+
+export interface ParishArchiveRecord {
+  date: string;
+  liturgicalYear: number;
+  cycle: string;
+  liturgicalKey: string;
+  rawTitle: string;
+  slots: {
+    entrance?: Array<{ songNo: number; title: string; raw: string }>;
+    offertory?: Array<{ songNo: number; title: string; raw: string }>;
+    communion?: Array<{ songNo: number; title: string; raw: string }>;
+    recessional?: Array<{ songNo: number; title: string; raw: string }>;
+  };
+}
+
+export interface ParishArchive {
+  parishName: string;
+  totalSundays: number;
+  records: ParishArchiveRecord[];
+}
+
+export type HymnSlotKey = 'entrance' | 'offertory' | 'communion1' | 'communion2' | 'recessional';
+
+export type SequenceType = 'none' | 'easter' | 'pentecost' | 'corpus_short' | 'corpus_long';
+export type CreedType = 'apostles' | 'nicene';
+export type SlideTheme = 'light' | 'dark';
+
+export interface PrayerSlideContent {
+  title: string;
+  subtitle?: string;
+  lines: string[];
+  footerNote?: string;
+  isNotice?: boolean;
+}
+
+export interface PrayerPreset {
+  id: string;
+  name: string;
+  category: 'before' | 'after';
+  defaultEnabled: boolean;
+  description?: string;
+  slides: PrayerSlideContent[];
+}
+
+export type OrdinaryAssetKey =
+  | 'cover_art'
+  | 'gospel_art'
+  | 'communion_art'
+  | 'sign_of_cross'
+  | 'kyrie'
+  | 'gloria'
+  | 'alleluia_strip'
+  | 'intercession'
+  | 'sanctus'
+  | 'memorial_acclamation'
+  | 'doxology_amen'
+  | 'lords_prayer'
+  | 'deliver_us'
+  | 'agnus_dei';
+
+export interface StoredImageAsset {
+  key: string;
+  name: string;
+  dataUrl: string;
+  width: number;
+  height: number;
+  updatedAt: number;
+}
+
+export interface ParsedPsalm {
+  citation: string;
+  refrain: string;
+  stanzas: string[][];
+}
+
+export interface ParsedAcclamation {
+  isLentMode: boolean;
+  refrain: string;
+  verseLines: string[];
+  citation?: string;
+}
+
+export type MassSectionKey =
+  | 'before'
+  | 'introductory'
+  | 'word'
+  | 'eucharist'
+  | 'concluding';
+
+export type SlideLayoutKind =
+  | 'prayer'
+  | 'notice'
+  | 'image_full'
+  | 'score'
+  | 'psalm'
+  | 'acclamation'
+  | 'sequence'
+  | 'creed';
+
+export interface SlideModel {
+  id: string;
+  section: MassSectionKey;
+  sectionLabel: string;
+  label: string;
+  kind: SlideLayoutKind;
+  headerBadge?: string;
+  title?: string;
+  subtitle?: string;
+  citation?: string;
+  refrain?: string;
+  lines?: string[];
+  footerNote?: string;
+  imageUrl?: string;
+  stripImageUrl?: string;
+  songNo?: number;
+  songTitle?: string;
+  pdfPage?: number;
+  slotKey?: HymnSlotKey;
+  assetKey?: OrdinaryAssetKey;
+  hiddenByRule?: boolean;
+  ruleReason?: string;
+  isLentMode?: boolean;
+}
+
+export interface NoticeConfig {
+  headline: string;
+  targetAge: string;
+  groupBanner: string;
+  massTime: string;
+  practiceTime: string;
+  contact: string;
+}
+
+export interface MassConfigState {
+  date: string;
+  includeGloria: boolean;
+  autoGloria: boolean;
+  isLentAcclamation: boolean;
+  autoLentAcclamation: boolean;
+  sequence: SequenceType;
+  autoSequence: boolean;
+  creed: CreedType;
+  theme: SlideTheme;
+  selectedSongs: Record<HymnSlotKey, number | null>;
+  signOfCrossSongNo: number | null;
+  ordinaryComposer: string;
+  enabledPrayersBefore: string[];
+  enabledPrayersAfter: string[];
+  includeEndingNotice: boolean;
+  pdfPageOffset: number;
+  autoCropScores: boolean;
+  psalmOverride?: ParsedPsalm | null;
+  acclamationOverride?: ParsedAcclamation | null;
+  notice: NoticeConfig;
+  hiddenSlideIds: string[];
+}

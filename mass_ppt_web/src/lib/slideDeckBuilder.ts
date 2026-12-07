@@ -1,0 +1,507 @@
+import type {
+  DailyMassDay,
+  HymnSlotKey,
+  MassConfigState,
+  OrdinaryAssetKey,
+  ParsedAcclamation,
+  ParsedPsalm,
+  SlideModel,
+  SongEntry,
+  StoredImageAsset,
+} from '../types/mass';
+import {
+  CREED_SLIDES,
+  PRAYER_PRESETS,
+  SEQUENCE_SLIDES,
+} from './prayersData';
+import {
+  formatKoreanDate,
+  parseGospelAcclamation,
+  parseResponsorialPsalm,
+} from './liturgyEngine';
+
+export interface DeckBuildInputs {
+  day: DailyMassDay | null;
+  config: MassConfigState;
+  songMap: Map<number, SongEntry>;
+  pdfPageCache: Record<number, string>; // 1-based PDF page -> dataURL
+  customSongImages: Record<string, string>; // slotKey -> dataURL
+  ordinaryAssets: Record<string, StoredImageAsset>; // OrdinaryAssetKey -> StoredImageAsset
+}
+
+export const ORDINARY_ASSET_META: Record<
+  OrdinaryAssetKey,
+  { label: string; section: string; hint: string; defaultComposerNo?: string }
+> = {
+  cover_art: {
+    label: '미사 시작 대기 성화',
+    section: '시작 예식',
+    hint: '입당 전 띄워놓는 성화/표지 이미지',
+  },
+  sign_of_cross: {
+    label: '성호송 악보 (362 삼위일체 등)',
+    section: '시작 예식',
+    hint: 'PDF 연동 시 362번 악보를 자동 추출합니다',
+  },
+  kyrie: {
+    label: '자비송 악보',
+    section: '시작 예식',
+    hint: '신상옥 1번 등 본당 사용 미사곡 악보',
+  },
+  gloria: {
+    label: '대영광송 악보',
+    section: '시작 예식',
+    hint: '신상옥 2번 (대림·사순 시 자동 생략)',
+  },
+  alleluia_strip: {
+    label: '알렐루야 악보 띠',
+    section: '말씀 전례',
+    hint: '복음 환호송 상단에 표시되는 알렐루야 1단 악보',
+  },
+  gospel_art: {
+    label: '복음·강론 대기 성화',
+    section: '말씀 전례',
+    hint: '복음 낭독 및 강론 중 띄워놓는 성화 이미지',
+  },
+  intercession: {
+    label: '보편 지향 기도 응답 악보',
+    section: '말씀 전례',
+    hint: '신상옥 4번 (주님 저희의 기도를 들어주소서)',
+  },
+  sanctus: {
+    label: '거룩하시도다 악보',
+    section: '성찬 전례',
+    hint: '신상옥 5번',
+  },
+  memorial_acclamation: {
+    label: '신앙의 신비여 악보',
+    section: '성찬 전례',
+    hint: '신상옥 6번',
+  },
+  doxology_amen: {
+    label: '마침 영광송 · 아멘 악보',
+    section: '성찬 전례',
+    hint: '그레고리오 성가 또는 신상옥 7번',
+  },
+  lords_prayer: {
+    label: '주님의 기도 악보',
+    section: '성찬 전례',
+    hint: '신상옥 8번',
+  },
+  deliver_us: {
+    label: '주님께 나라와 권능과 악보',
+    section: '성찬 전례',
+    hint: '신상옥 9번',
+  },
+  agnus_dei: {
+    label: '하느님의 어린양 악보',
+    section: '성찬 전례',
+    hint: '신상옥 10번',
+  },
+  communion_art: {
+    label: '영성체 후 묵상 성화',
+    section: '성찬 전례',
+    hint: '영성체 후 기도·묵상 성화 (성모님 성화 등)',
+  },
+};
+
+const HYMN_SLOT_META: Record<
+  HymnSlotKey,
+  { label: string; section: 'introductory' | 'eucharist' | 'concluding'; sectionLabel: string }
+> = {
+  entrance: { label: '입당성가', section: 'introductory', sectionLabel: '시작 예식' },
+  offertory: { label: '봉헌성가', section: 'eucharist', sectionLabel: '성찬 전례' },
+  communion1: { label: '성체성가', section: 'eucharist', sectionLabel: '성찬 전례' },
+  communion2: { label: '성체성가 (2곡)', section: 'eucharist', sectionLabel: '성찬 전례' },
+  recessional: { label: '파견성가', section: 'concluding', sectionLabel: '마침 예식' },
+};
+
+function buildNoticeSlide(
+  id: string,
+  section: 'before' | 'concluding',
+  sectionLabel: string,
+  config: MassConfigState,
+): SlideModel {
+  const { notice } = config;
+  return {
+    id,
+    section,
+    sectionLabel,
+    label: section === 'before' ? '청년회 모집 안내' : '마무리 청년회 안내',
+    kind: 'notice',
+    headerBadge: '동광성당 나타나엘 청년회',
+    title: notice.groupBanner,
+    subtitle: notice.targetAge,
+    lines: [
+      ...notice.headline.split('\n').filter(Boolean),
+      '---',
+      notice.massTime,
+      notice.practiceTime,
+      notice.contact,
+    ],
+  };
+}
+
+function buildSongSlides(
+  slotKey: HymnSlotKey,
+  songNo: number | null,
+  inputs: DeckBuildInputs,
+): SlideModel[] {
+  if (!songNo) return [];
+  const meta = HYMN_SLOT_META[slotKey];
+  const song = inputs.songMap.get(songNo);
+  const customImg = inputs.customSongImages[slotKey];
+  const offset = inputs.config.pdfPageOffset;
+
+  if (customImg) {
+    return [
+      {
+        id: `hymn-${slotKey}-custom`,
+        section: meta.section,
+        sectionLabel: meta.sectionLabel,
+        label: `${meta.label} · ${songNo} ${song?.title ?? ''}`.trim(),
+        kind: 'score',
+        headerBadge: meta.label,
+        songNo,
+        songTitle: song?.title ?? `${songNo}번 성가`,
+        slotKey,
+        imageUrl: customImg,
+      },
+    ];
+  }
+
+  const start = song?.pdfPageStart ? song.pdfPageStart + offset : undefined;
+  const end = song?.pdfPageEnd ? song.pdfPageEnd + offset : start;
+
+  if (start && end && end >= start) {
+    const slides: SlideModel[] = [];
+    const totalPages = end - start + 1;
+    for (let p = start; p <= end; p++) {
+      const idx = p - start + 1;
+      slides.push({
+        id: `hymn-${slotKey}-p${p}`,
+        section: meta.section,
+        sectionLabel: meta.sectionLabel,
+        label:
+          totalPages > 1
+            ? `${meta.label} · ${songNo} ${song?.title ?? ''} (${idx}/${totalPages})`
+            : `${meta.label} · ${songNo} ${song?.title ?? ''}`,
+        kind: 'score',
+        headerBadge: meta.label,
+        songNo,
+        songTitle: song?.title ?? `${songNo}번 성가`,
+        subtitle: song?.semanticSummary,
+        pdfPage: p,
+        slotKey,
+        imageUrl: inputs.pdfPageCache[p],
+      });
+    }
+    return slides;
+  }
+
+  return [
+    {
+      id: `hymn-${slotKey}-placeholder`,
+      section: meta.section,
+      sectionLabel: meta.sectionLabel,
+      label: `${meta.label} · ${songNo} ${song?.title ?? ''}`,
+      kind: 'score',
+      headerBadge: meta.label,
+      songNo,
+      songTitle: song?.title ?? `${songNo}번 성가`,
+      subtitle: song?.semanticSummary,
+      slotKey,
+    },
+  ];
+}
+
+function buildOrdinarySlide(
+  assetKey: OrdinaryAssetKey,
+  section: SlideModel['section'],
+  sectionLabel: string,
+  title: string,
+  inputs: DeckBuildInputs,
+  extra?: Partial<SlideModel>,
+): SlideModel {
+  const asset = inputs.ordinaryAssets[assetKey];
+  return {
+    id: `ordinary-${assetKey}`,
+    section,
+    sectionLabel,
+    label: title,
+    kind: assetKey.endsWith('_art') ? 'image_full' : 'score',
+    headerBadge: `${inputs.config.ordinaryComposer} 미사곡`,
+    title,
+    songTitle: title,
+    assetKey,
+    imageUrl: asset?.dataUrl,
+    ...extra,
+  };
+}
+
+export function buildSlideDeck(inputs: DeckBuildInputs): {
+  slides: SlideModel[];
+  psalm: ParsedPsalm;
+  acclamation: ParsedAcclamation;
+} {
+  const { day, config } = inputs;
+  const slides: SlideModel[] = [];
+  const liturgicalBanner = day
+    ? `${formatKoreanDate(day.date)} · ${day.liturgicalTitle}`
+    : formatKoreanDate(config.date);
+
+  // ==================== 1. 미사 전 기도 & 공지 ====================
+  const beforePresets = PRAYER_PRESETS.filter(
+    (p) => p.category === 'before' && config.enabledPrayersBefore.includes(p.id),
+  );
+
+  for (const preset of beforePresets) {
+    preset.slides.forEach((s, idx) => {
+      slides.push({
+        id: `prayer-before-${preset.id}-${idx}`,
+        section: 'before',
+        sectionLabel: '미사 전',
+        label:
+          preset.slides.length > 1
+            ? `${preset.name} (${idx + 1}/${preset.slides.length})`
+            : preset.name,
+        kind: 'prayer',
+        headerBadge: s.title,
+        title: s.title,
+        subtitle: s.subtitle,
+        lines: s.lines,
+        footerNote: s.footerNote,
+      });
+    });
+
+    // Right after youth prayer, insert recruitment notice (matches original PPT)
+    if (preset.id === 'youth_prayer') {
+      slides.push(buildNoticeSlide('notice-before', 'before', '미사 전', config));
+    }
+  }
+
+  if (!config.enabledPrayersBefore.includes('youth_prayer')) {
+    slides.push(buildNoticeSlide('notice-before', 'before', '미사 전', config));
+  }
+
+  // ==================== 2. 시작 예식 ====================
+  slides.push(
+    buildOrdinarySlide('cover_art', 'introductory', '시작 예식', '미사 시작 대기 화면', inputs, {
+      headerBadge: liturgicalBanner,
+      subtitle: day?.subtitle || '동광성당 나타나엘 청년미사',
+    }),
+  );
+
+  // 입당성가
+  slides.push(...buildSongSlides('entrance', config.selectedSongs.entrance, inputs));
+
+  // 성호송 (362 삼위일체 or custom asset)
+  const signSong = config.signOfCrossSongNo
+    ? inputs.songMap.get(config.signOfCrossSongNo)
+    : undefined;
+  const signPage = signSong?.pdfPageStart
+    ? signSong.pdfPageStart + config.pdfPageOffset
+    : undefined;
+  const signImg =
+    inputs.ordinaryAssets.sign_of_cross?.dataUrl ||
+    (signPage ? inputs.pdfPageCache[signPage] : undefined);
+  slides.push({
+    id: 'ordinary-sign-of-cross',
+    section: 'introductory',
+    sectionLabel: '시작 예식',
+    label: signSong ? `성호송 · ${signSong.songNo} ${signSong.title}` : '성호송',
+    kind: 'score',
+    headerBadge: '성호송',
+    songNo: signSong?.songNo,
+    songTitle: signSong?.title ?? '성호송 (362 삼위일체)',
+    pdfPage: signPage,
+    assetKey: 'sign_of_cross',
+    imageUrl: signImg,
+  });
+
+  // 자비송
+  slides.push(
+    buildOrdinarySlide('kyrie', 'introductory', '시작 예식', '자비송', inputs),
+  );
+
+  // 대영광송 (전례 시기 규칙에 따라 자동 숨김 또는 표시)
+  if (config.includeGloria) {
+    slides.push(
+      buildOrdinarySlide('gloria', 'introductory', '시작 예식', '대영광송', inputs),
+    );
+  }
+
+  // ==================== 3. 말씀 전례 ====================
+  const psalm =
+    config.psalmOverride ?? parseResponsorialPsalm(day?.responsorialPsalm);
+
+  psalm.stanzas.forEach((stanzaLines, idx) => {
+    slides.push({
+      id: `psalm-${idx}`,
+      section: 'word',
+      sectionLabel: '말씀 전례',
+      label: `화답송 (${idx + 1}/${psalm.stanzas.length})`,
+      kind: 'psalm',
+      headerBadge: '<화답송>',
+      citation: psalm.citation,
+      refrain: psalm.refrain,
+      lines: stanzaLines,
+    });
+  });
+
+  // 부속가 (부활/성령강림/성체성혈 대축일 자동 표시)
+  if (config.sequence !== 'none') {
+    const seqSlides = SEQUENCE_SLIDES[config.sequence];
+    seqSlides.forEach((s, idx) => {
+      slides.push({
+        id: `sequence-${config.sequence}-${idx}`,
+        section: 'word',
+        sectionLabel: '말씀 전례',
+        label: `부속가 (${idx + 1}/${seqSlides.length})`,
+        kind: 'sequence',
+        headerBadge: s.title,
+        title: s.title,
+        subtitle: s.subtitle,
+        lines: s.lines,
+      });
+    });
+  }
+
+  // 복음 환호송
+  const acclamation =
+    config.acclamationOverride ??
+    parseGospelAcclamation(day?.gospelAcclamation, config.isLentAcclamation);
+
+  slides.push({
+    id: 'gospel-acclamation',
+    section: 'word',
+    sectionLabel: '말씀 전례',
+    label: acclamation.isLentMode ? '복음 환호송 (사순)' : '복음 환호송 (알렐루야)',
+    kind: 'acclamation',
+    headerBadge: '<복음 환호송>',
+    citation: acclamation.citation,
+    refrain: acclamation.refrain,
+    lines: acclamation.verseLines,
+    stripImageUrl: acclamation.isLentMode
+      ? undefined
+      : inputs.ordinaryAssets.alleluia_strip?.dataUrl,
+    isLentMode: acclamation.isLentMode,
+    assetKey: 'alleluia_strip',
+  });
+
+  // 복음·강론 대기 성화
+  slides.push(
+    buildOrdinarySlide('gospel_art', 'word', '말씀 전례', '복음 · 강론 대기 성화', inputs, {
+      headerBadge: day?.gospel?.citation || '복음 말씀',
+      subtitle: day?.gospel?.heading || liturgicalBanner,
+    }),
+  );
+
+  // 신경 (사도신경 / 니케아-콘스탄티노폴리스 신경)
+  const creedSlides = CREED_SLIDES[config.creed];
+  creedSlides.forEach((s, idx) => {
+    slides.push({
+      id: `creed-${config.creed}-${idx}`,
+      section: 'word',
+      sectionLabel: '말씀 전례',
+      label: `${config.creed === 'apostles' ? '사도 신경' : '니케아 신경'} (${idx + 1}/${creedSlides.length})`,
+      kind: 'creed',
+      headerBadge: s.title,
+      title: s.title,
+      lines: s.lines,
+      footerNote: s.footerNote,
+    });
+  });
+
+  // 보편 지향 기도 응답
+  slides.push(
+    buildOrdinarySlide('intercession', 'word', '말씀 전례', '보편 지향 기도 응답', inputs),
+  );
+
+  // ==================== 4. 성찬 전례 ====================
+  slides.push(...buildSongSlides('offertory', config.selectedSongs.offertory, inputs));
+
+  slides.push(
+    buildOrdinarySlide('sanctus', 'eucharist', '성찬 전례', '거룩하시도다', inputs),
+  );
+  slides.push(
+    buildOrdinarySlide(
+      'memorial_acclamation',
+      'eucharist',
+      '성찬 전례',
+      '신앙의 신비여',
+      inputs,
+    ),
+  );
+  slides.push(
+    buildOrdinarySlide(
+      'doxology_amen',
+      'eucharist',
+      '성찬 전례',
+      '마침 영광송 · 아멘',
+      inputs,
+    ),
+  );
+  slides.push(
+    buildOrdinarySlide('lords_prayer', 'eucharist', '성찬 전례', '주님의 기도', inputs),
+  );
+  slides.push(
+    buildOrdinarySlide(
+      'deliver_us',
+      'eucharist',
+      '성찬 전례',
+      '주님께 나라와 권능과',
+      inputs,
+    ),
+  );
+  slides.push(
+    buildOrdinarySlide('agnus_dei', 'eucharist', '성찬 전례', '하느님의 어린양', inputs),
+  );
+
+  // 성체성가 1, 2
+  slides.push(...buildSongSlides('communion1', config.selectedSongs.communion1, inputs));
+  slides.push(...buildSongSlides('communion2', config.selectedSongs.communion2, inputs));
+
+  // 영성체 후 묵상 성화
+  slides.push(
+    buildOrdinarySlide('communion_art', 'eucharist', '성찬 전례', '영성체 후 묵상 성화', inputs, {
+      headerBadge: '영성체 후 묵상',
+      subtitle: day?.communionAntiphon?.body,
+    }),
+  );
+
+  // ==================== 5. 마침 예식 & 미사 후 기도 ====================
+  const afterPresets = PRAYER_PRESETS.filter(
+    (p) => p.category === 'after' && config.enabledPrayersAfter.includes(p.id),
+  );
+
+  for (const preset of afterPresets) {
+    preset.slides.forEach((s, idx) => {
+      slides.push({
+        id: `prayer-after-${preset.id}-${idx}`,
+        section: 'concluding',
+        sectionLabel: '마침 예식',
+        label:
+          preset.slides.length > 1
+            ? `${preset.name} (${idx + 1}/${preset.slides.length})`
+            : preset.name,
+        kind: 'prayer',
+        headerBadge: s.title,
+        title: s.title,
+        subtitle: s.subtitle,
+        lines: s.lines,
+        footerNote: s.footerNote,
+      });
+    });
+  }
+
+  // 파견성가
+  slides.push(...buildSongSlides('recessional', config.selectedSongs.recessional, inputs));
+
+  // 마무리 청년회 안내
+  if (config.includeEndingNotice) {
+    slides.push(buildNoticeSlide('notice-after', 'concluding', '마침 예식', config));
+  }
+
+  return { slides, psalm, acclamation };
+}
