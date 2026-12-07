@@ -433,13 +433,93 @@ class _RecommendScreenState extends State<RecommendScreen> {
       if (mass.gospel.citation.isNotEmpty) ('복음', mass.gospel.citation),
     ];
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        decoration: BoxDecoration(
+          color: isDark ? LiturgicalTheme.darkCard : LiturgicalTheme.paperCard,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: isDark
+                ? const Color(0xFF344039)
+                : LiturgicalTheme.hairlineBorder,
+          ),
+        ),
+        child: Stack(
           children: [
-            Row(
+            Positioned(
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: 340,
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: isDark ? 0.22 : 0.42,
+                  child: Image.asset(
+                    'assets/brand/banner-sunrise.jpg',
+                    fit: BoxFit.cover,
+                    alignment: Alignment.centerRight,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      stops: const [0.0, 0.62, 1.0],
+                      colors: isDark
+                          ? [
+                              LiturgicalTheme.darkCard,
+                              LiturgicalTheme.darkCard.withValues(alpha: 0.92),
+                              LiturgicalTheme.darkCard.withValues(alpha: 0.25),
+                            ]
+                          : [
+                              LiturgicalTheme.paperCard,
+                              LiturgicalTheme.paperCard.withValues(alpha: 0.92),
+                              LiturgicalTheme.paperCard.withValues(alpha: 0.18),
+                            ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 18,
+                        height: 2,
+                        decoration: BoxDecoration(
+                          color: LiturgicalTheme.brandGold,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Text(
+                        '동광성당 나타나엘 청년회 · 주일미사 전례',
+                        style: tt.labelSmall?.copyWith(
+                          color: isDark
+                              ? const Color(0xFFE4C481)
+                              : LiturgicalTheme.brandGold,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
@@ -468,7 +548,11 @@ class _RecommendScreenState extends State<RecommendScreen> {
                           Text(
                             mass.liturgicalTitle,
                             style: tt.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
+                              fontFamily: 'Gowun Batang',
+                              fontWeight: FontWeight.w700,
+                              color: isDark
+                                  ? const Color(0xFFF6F2EA)
+                                  : LiturgicalTheme.brandOliveDeep,
                             ),
                           ),
                           _PillBadge(
@@ -620,6 +704,9 @@ class _RecommendScreenState extends State<RecommendScreen> {
                       .toList(),
                 ),
               ),
+          ],
+        ),
+      ),
           ],
         ),
       ),

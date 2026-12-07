@@ -524,12 +524,21 @@ export const App: React.FC = () => {
         <div className="brand">
           <div className="brand-mark">✝</div>
           <div>
-            <div className="brand-title">동광성당 나타나엘 청년회 · 미사 PPT 스튜디오</div>
-            <div className="brand-sub">매일미사 자동 연동 · 나는 주님께 노래하리라 PDF 악보 추출</div>
+            <div className="brand-title">동광성당 나타나엘 청년회</div>
+            <div className="brand-sub">미사 PPT 스튜디오 · 매일미사 &amp; 성가 자동 연동</div>
           </div>
         </div>
 
         <div className="topbar-center">
+          <nav className="app-switcher" aria-label="청년회 서비스 이동">
+            <a className="app-switch-link" href="../" title="주일미사 성가 선곡 앱으로 이동">
+              <Music size={13} /> 성가 선곡
+            </a>
+            <span className="app-switch-link active">
+              <FileText size={13} /> 미사 PPT
+            </span>
+          </nav>
+
           <div className="liturgical-pill" title={currentDay?.liturgicalTitle}>
             <span className="liturgical-dot" />
             <span>{config.date}</span>

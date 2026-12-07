@@ -25,18 +25,20 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
             <div className="slide-score-placeholder">
               <div
                 style={{
-                  fontSize: '2.1cqw',
+                  fontSize: '1.9cqw',
                   fontWeight: 700,
                   color: 'var(--liturgical)',
+                  letterSpacing: '0.03em',
                 }}
               >
                 {slide.headerBadge || '성가 악보'}
               </div>
               <div
+                className="font-serif"
                 style={{
-                  fontSize: '3.9cqw',
-                  fontWeight: 800,
-                  color: '#111827',
+                  fontSize: '3.7cqw',
+                  fontWeight: 700,
+                  color: '#243028',
                   letterSpacing: '-0.02em',
                 }}
               >
@@ -44,12 +46,13 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
                   ? `${slide.songNo}번 · ${slide.songTitle ?? ''}`
                   : slide.songTitle || slide.label}
               </div>
+              <div className="slide-gold-rule" style={{ width: '12cqw', margin: '0.4cqw auto' }} />
               <div
                 style={{
-                  fontSize: '1.75cqw',
-                  color: '#64748b',
-                  lineHeight: 1.5,
-                  maxWidth: '82%',
+                  fontSize: '1.65cqw',
+                  color: '#647067',
+                  lineHeight: 1.55,
+                  maxWidth: '78%',
                 }}
               >
                 {slide.pdfPage
@@ -63,7 +66,7 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
     );
   }
 
-  // 2. 성화 / 전체 이미지 슬라이드
+  // 2. 성화 / Canva 대기 화면 슬라이드
   if (slide.kind === 'image_full') {
     return (
       <div className="slide-root">
@@ -89,35 +92,23 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
             >
               <div
                 style={{
-                  fontSize: '2.2cqw',
+                  fontSize: '2.1cqw',
                   fontWeight: 600,
-                  color: '#cbd5e1',
-                  letterSpacing: '0.02em',
+                  color: '#c4933f',
                 }}
               >
                 {slide.headerBadge || '동광성당 나타나엘 청년미사'}
               </div>
               <div
+                className="font-serif"
                 style={{
-                  fontSize: '4.1cqw',
-                  fontWeight: 800,
-                  color: '#ffffff',
+                  fontSize: '4.0cqw',
+                  fontWeight: 700,
+                  color: '#243028',
                 }}
               >
                 {slide.title || '묵상 대기 화면'}
               </div>
-              {slide.subtitle && (
-                <div
-                  style={{
-                    fontSize: '1.9cqw',
-                    color: '#94a3b8',
-                    maxWidth: '80%',
-                    lineHeight: 1.5,
-                  }}
-                >
-                  {slide.subtitle}
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -131,8 +122,9 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
       <div className="slide-root">
         <div className={`slide-canvas ${isDark ? 'dark' : ''}`}>
           <div>
+            <div className="slide-gold-rule" />
             <div className="slide-header-row">
-              <div className="slide-title-accent">&lt;화답송&gt;</div>
+              <div className="slide-title-accent font-serif">&lt;화답송&gt;</div>
               {slide.citation && <div className="slide-citation">{slide.citation}</div>}
             </div>
             {slide.refrain && <div className="slide-refrain-box">{slide.refrain}</div>}
@@ -156,8 +148,9 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
       <div className="slide-root">
         <div className={`slide-canvas ${isDark ? 'dark' : ''}`}>
           <div>
+            <div className="slide-gold-rule" />
             <div className="slide-header-row">
-              <div className="slide-title-accent">&lt;복음 환호송&gt;</div>
+              <div className="slide-title-accent font-serif">&lt;복음 환호송&gt;</div>
               {slide.citation && <div className="slide-citation">{slide.citation}</div>}
             </div>
 
@@ -169,7 +162,10 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
                 draggable={false}
               />
             ) : (
-              <div className="slide-refrain-box" style={{ textAlign: 'center' }}>
+              <div
+                className="slide-refrain-box font-serif"
+                style={{ textAlign: 'center' }}
+              >
                 {slide.refrain || '◎ 알렐루야.'}
               </div>
             )}
@@ -185,8 +181,8 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
 
           {slide.isLentMode && slide.refrain && (
             <div
-              className="slide-title-accent"
-              style={{ textAlign: 'center', fontSize: '2.8cqw' }}
+              className="slide-title-accent font-serif"
+              style={{ textAlign: 'center', fontSize: '2.7cqw' }}
             >
               {slide.refrain}
             </div>
@@ -205,10 +201,11 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
 
     return (
       <div className="slide-root">
-        <div className={`slide-canvas ${isDark ? 'dark' : ''}`}>
+        <div className={`slide-canvas ${isDark ? 'dark' : ''}`} style={{ position: 'relative' }}>
+          <div className="slide-gold-rule" />
           <div
-            className="slide-title-accent"
-            style={{ textAlign: 'center', fontSize: '3.2cqw' }}
+            className="slide-title-accent font-serif"
+            style={{ textAlign: 'center', fontSize: '3.1cqw', marginTop: '0.8cqw' }}
           >
             {slide.title}
           </div>
@@ -218,21 +215,21 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
               textAlign: 'center',
               display: 'flex',
               flexDirection: 'column',
-              gap: '1.1cqw',
+              gap: '1.05cqw',
             }}
           >
             {headline.map((line, idx) => (
-              <div key={idx} className="slide-line" style={{ fontSize: '3.0cqw' }}>
+              <div key={idx} className="slide-line" style={{ fontSize: '2.95cqw' }}>
                 {line}
               </div>
             ))}
             {slide.subtitle && (
               <div
                 style={{
-                  fontSize: '2.2cqw',
+                  fontSize: '2.15cqw',
                   fontWeight: 700,
-                  color: isDark ? '#cbd5e1' : '#4b5563',
-                  marginTop: '0.8cqw',
+                  color: '#b88635',
+                  marginTop: '0.6cqw',
                 }}
               >
                 {slide.subtitle}
@@ -245,7 +242,7 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
               {infos.map((line, idx) => (
                 <div
                   key={idx}
-                  style={{ fontSize: '2.25cqw', fontWeight: 700, lineHeight: 1.4 }}
+                  style={{ fontSize: '2.2cqw', fontWeight: 700, lineHeight: 1.4 }}
                 >
                   {line}
                 </div>
@@ -266,9 +263,14 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
   return (
     <div className="slide-root">
       <div className={`slide-canvas ${isDark ? 'dark' : ''}`}>
-        <div className="slide-header-row">
-          <div className="slide-title-accent">{slide.title || slide.headerBadge}</div>
-          {slide.subtitle && <div className="slide-citation">{slide.subtitle}</div>}
+        <div>
+          <div className="slide-gold-rule" />
+          <div className="slide-header-row">
+            <div className="slide-title-accent font-serif">
+              {slide.title || slide.headerBadge}
+            </div>
+            {slide.subtitle && <div className="slide-citation">{slide.subtitle}</div>}
+          </div>
         </div>
 
         <div className="slide-body-lines">

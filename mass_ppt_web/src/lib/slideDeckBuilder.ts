@@ -215,6 +215,12 @@ function buildSongSlides(
   ];
 }
 
+const DEFAULT_CANVA_ART: Partial<Record<OrdinaryAssetKey, string>> = {
+  cover_art: './brand/slide-cover.jpg',
+  gospel_art: './brand/slide-gospel.jpg',
+  communion_art: './brand/slide-communion.jpg',
+};
+
 function buildOrdinarySlide(
   assetKey: OrdinaryAssetKey,
   section: SlideModel['section'],
@@ -224,6 +230,7 @@ function buildOrdinarySlide(
   extra?: Partial<SlideModel>,
 ): SlideModel {
   const asset = inputs.ordinaryAssets[assetKey];
+  const fallbackArt = DEFAULT_CANVA_ART[assetKey];
   return {
     id: `ordinary-${assetKey}`,
     section,
@@ -234,7 +241,7 @@ function buildOrdinarySlide(
     title,
     songTitle: title,
     assetKey,
-    imageUrl: asset?.dataUrl,
+    imageUrl: asset?.dataUrl ?? fallbackArt,
     ...extra,
   };
 }

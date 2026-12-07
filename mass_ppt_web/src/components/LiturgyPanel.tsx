@@ -90,6 +90,26 @@ export const LiturgyPanel: React.FC<LiturgyPanelProps> = ({
 
   return (
     <>
+      {/* 0. Canva 제주 아침 성당 히어로 카드 */}
+      <div className="sanctuary-hero">
+        <img
+          src="./brand/banner-arch.jpg"
+          alt="동광성당 나타나엘 청년회"
+          className="sanctuary-hero-bg"
+        />
+        <div className="sanctuary-hero-content">
+          <div className="sanctuary-hero-kicker">
+            DONGKWANG YOUTH · {day ? SEASON_LABELS[day.season] : '청년미사'}
+          </div>
+          <div className="sanctuary-hero-title">
+            {day?.liturgicalTitle ?? '동광성당 나타나엘 청년미사'}
+          </div>
+          <div className="sanctuary-hero-sub">
+            {formatKoreanDate(config.date)}
+          </div>
+        </div>
+      </div>
+
       {/* 1. 날짜 선택 */}
       <div className="section-card">
         <div className="section-card-title">

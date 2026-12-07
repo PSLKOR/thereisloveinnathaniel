@@ -1,7 +1,9 @@
 import 'package:chant/chant.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../services/external_nav.dart';
 import '../state/chant_controller.dart';
+import '../theme/liturgical_theme.dart';
 import 'history_screen.dart';
 import 'ordinary_screen.dart';
 import 'recommend_screen.dart';
@@ -115,11 +117,13 @@ class _HomeShellState extends State<HomeShell> {
     };
 
     const titles = [
-      'Chant · 주일미사 성가 선곡',
-      'Chant · 성가 검색 및 전례 검증',
-      'Chant · 장미사곡 (1~79번)',
-      'Chant · 본당 선곡 이력',
+      '주일미사 성가 선곡',
+      '성가 검색 · 전례 검증',
+      '장미사곡 (1~79번)',
+      '본당 선곡 이력',
     ];
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -128,28 +132,117 @@ class _HomeShellState extends State<HomeShell> {
 
         return Scaffold(
           appBar: AppBar(
+            toolbarHeight: 64,
             title: Row(
               children: [
-                Icon(Icons.music_note_rounded, color: cs.primary),
-                const SizedBox(width: 8),
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF4B735B), Color(0xFF345441)],
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: LiturgicalTheme.brandGold.withValues(alpha: 0.55),
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    '✝',
+                    style: TextStyle(
+                      color: Color(0xFFF8E9C8),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      height: 1,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
                 Flexible(
-                  child: Text(
-                    titles[_selectedIndex],
-                    overflow: TextOverflow.ellipsis,
-                    style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        useRail ? '동광성당 나타나엘 청년회' : titles[_selectedIndex],
+                        overflow: TextOverflow.ellipsis,
+                        style: tt.titleMedium?.copyWith(
+                          fontFamily: 'Gowun Batang',
+                          fontWeight: FontWeight.w700,
+                          color: isDark
+                              ? const Color(0xFFF4F1EA)
+                              : LiturgicalTheme.brandOliveDeep,
+                        ),
+                      ),
+                      if (useRail)
+                        Text(
+                          '${titles[_selectedIndex]} · 나는 주님께 노래하리라',
+                          overflow: TextOverflow.ellipsis,
+                          style: tt.labelSmall?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ],
             ),
             actions: [
-              if (ctrl.repository != null)
+              if (useRail)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: OutlinedButton.icon(
+                    onPressed: () => ExternalNav.openRelative('ppt/'),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: isDark
+                          ? const Color(0xFF262D24)
+                          : LiturgicalTheme.brandGoldSoft,
+                      foregroundColor: isDark
+                          ? const Color(0xFFE4C481)
+                          : const Color(0xFF7C5617),
+                      side: BorderSide(
+                        color: LiturgicalTheme.brandGold.withValues(alpha: 0.55),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                    ),
+                    icon: const Icon(Icons.slideshow_outlined, size: 16),
+                    label: const Text('미사 PPT 스튜디오'),
+                  ),
+                )
+              else
+                IconButton(
+                  tooltip: '미사 PPT 스튜디오로 이동',
+                  onPressed: () => ExternalNav.openRelative('ppt/'),
+                  icon: const Icon(Icons.slideshow_outlined),
+                ),
+              if (useRail && ctrl.repository != null)
                 Padding(
                   padding: const EdgeInsets.only(right: 4),
                   child: Center(
-                    child: Text(
-                      '${ctrl.repository!.allSongs.length}곡 수록',
-                      style: tt.labelMedium
-                          ?.copyWith(color: cs.onSurfaceVariant),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? const Color(0xFF232C27)
+                            : LiturgicalTheme.softSand,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${ctrl.repository!.allSongs.length}곡 수록',
+                        style: tt.labelSmall?.copyWith(
+                          color: cs.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
                 ),

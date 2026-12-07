@@ -29,3 +29,6 @@ flutter:
     - assets/data/catholic_hymnal_sample.json
     - assets/data/daily_mass_bundle.json
     - assets/data/parish_archive.json
+    - assets/brand/banner-arch.jpg
+    - assets/brand/banner-sunrise.jpg
+    - assets/brand/slide-cover.jpg
