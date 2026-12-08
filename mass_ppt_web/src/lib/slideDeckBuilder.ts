@@ -221,29 +221,109 @@ const DEFAULT_CANVA_ART: Partial<Record<OrdinaryAssetKey, string>> = {
   communion_art: './brand/slide-communion.jpg',
 };
 
-function buildOrdinarySlide(
+/**
+ * Verified PDF page ranges in 『나는 주님께 노래하리라』 for 신상옥 미사곡 (#16~#25).
+ */
+export const DEFAULT_ORDINARY_PAGES: Partial<Record<OrdinaryAssetKey, number[]>> = {
+  kyrie: [38],
+  gloria: [39, 40, 41],
+  intercession: [44],
+  sanctus: [45],
+  memorial_acclamation: [46],
+  doxology_amen: [47],
+  lords_prayer: [48, 49, 50],
+  deliver_us: [51],
+  agnus_dei: [52],
+};
+
+function buildOrdinarySlides(
   assetKey: OrdinaryAssetKey,
   section: SlideModel['section'],
   sectionLabel: string,
   title: string,
   inputs: DeckBuildInputs,
   extra?: Partial<SlideModel>,
-): SlideModel {
-  const asset = inputs.ordinaryAssets[assetKey];
+): SlideModel[] {
+  const customAsset = inputs.ordinaryAssets[assetKey];
+  if (customAsset) {
+    return [
+      {
+        id: `ordinary-${assetKey}`,
+        section,
+        sectionLabel,
+        label: title,
+        kind: assetKey.endsWith('_art') ? 'image_full' : 'score',
+        headerBadge: `${inputs.config.ordinaryComposer} 미사곡`,
+        title,
+        songTitle: title,
+        assetKey,
+        imageUrl: customAsset.dataUrl,
+        ...extra,
+      },
+    ];
+  }
+
   const fallbackArt = DEFAULT_CANVA_ART[assetKey];
-  return {
-    id: `ordinary-${assetKey}`,
-    section,
-    sectionLabel,
-    label: title,
-    kind: assetKey.endsWith('_art') ? 'image_full' : 'score',
-    headerBadge: `${inputs.config.ordinaryComposer} 미사곡`,
-    title,
-    songTitle: title,
-    assetKey,
-    imageUrl: asset?.dataUrl ?? fallbackArt,
-    ...extra,
-  };
+  if (fallbackArt) {
+    return [
+      {
+        id: `ordinary-${assetKey}`,
+        section,
+        sectionLabel,
+        label: title,
+        kind: 'image_full',
+        headerBadge: `${inputs.config.ordinaryComposer} 미사곡`,
+        title,
+        songTitle: title,
+        assetKey,
+        imageUrl: fallbackArt,
+        ...extra,
+      },
+    ];
+  }
+
+  const ordinaryPages = DEFAULT_ORDINARY_PAGES[assetKey];
+  if (ordinaryPages && ordinaryPages.length > 0) {
+    const offset = inputs.config.pdfPageOffset;
+    return ordinaryPages.map((rawPage, idx) => {
+      const p = rawPage + offset;
+      return {
+        id:
+          ordinaryPages.length > 1
+            ? `ordinary-${assetKey}-p${idx + 1}`
+            : `ordinary-${assetKey}`,
+        section,
+        sectionLabel,
+        label:
+          ordinaryPages.length > 1
+            ? `${title} (${idx + 1}/${ordinaryPages.length})`
+            : title,
+        kind: 'score' as const,
+        headerBadge: `${inputs.config.ordinaryComposer} 미사곡`,
+        title,
+        songTitle: title,
+        pdfPage: p,
+        assetKey,
+        imageUrl: inputs.pdfPageCache[p],
+        ...extra,
+      };
+    });
+  }
+
+  return [
+    {
+      id: `ordinary-${assetKey}`,
+      section,
+      sectionLabel,
+      label: title,
+      kind: assetKey.endsWith('_art') ? 'image_full' : 'score',
+      headerBadge: `${inputs.config.ordinaryComposer} 미사곡`,
+      title,
+      songTitle: title,
+      assetKey,
+      ...extra,
+    },
+  ];
 }
 
 export function buildSlideDeck(inputs: DeckBuildInputs): {
@@ -293,7 +373,7 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
 
   // ==================== 2. 시작 예식 ====================
   slides.push(
-    buildOrdinarySlide('cover_art', 'introductory', '시작 예식', '미사 시작 대기 화면', inputs, {
+    ...buildOrdinarySlides('cover_art', 'introductory', '시작 예식', '미사 시작 대기 화면', inputs, {
       headerBadge: liturgicalBanner,
       subtitle: day?.subtitle || '동광성당 나타나엘 청년미사',
     }),
@@ -328,13 +408,13 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
 
   // 자비송
   slides.push(
-    buildOrdinarySlide('kyrie', 'introductory', '시작 예식', '자비송', inputs),
+    ...buildOrdinarySlides('kyrie', 'introductory', '시작 예식', '자비송', inputs),
   );
 
   // 대영광송 (전례 시기 규칙에 따라 자동 숨김 또는 표시)
   if (config.includeGloria) {
     slides.push(
-      buildOrdinarySlide('gloria', 'introductory', '시작 예식', '대영광송', inputs),
+      ...buildOrdinarySlides('gloria', 'introductory', '시작 예식', '대영광송', inputs),
     );
   }
 
@@ -398,7 +478,7 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
 
   // 복음·강론 대기 성화
   slides.push(
-    buildOrdinarySlide('gospel_art', 'word', '말씀 전례', '복음 · 강론 대기 성화', inputs, {
+    ...buildOrdinarySlides('gospel_art', 'word', '말씀 전례', '복음 · 강론 대기 성화', inputs, {
       headerBadge: day?.gospel?.citation || '복음 말씀',
       subtitle: day?.gospel?.heading || liturgicalBanner,
     }),
@@ -422,17 +502,17 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
 
   // 보편 지향 기도 응답
   slides.push(
-    buildOrdinarySlide('intercession', 'word', '말씀 전례', '보편 지향 기도 응답', inputs),
+    ...buildOrdinarySlides('intercession', 'word', '말씀 전례', '보편 지향 기도 응답', inputs),
   );
 
   // ==================== 4. 성찬 전례 ====================
   slides.push(...buildSongSlides('offertory', config.selectedSongs.offertory, inputs));
 
   slides.push(
-    buildOrdinarySlide('sanctus', 'eucharist', '성찬 전례', '거룩하시도다', inputs),
+    ...buildOrdinarySlides('sanctus', 'eucharist', '성찬 전례', '거룩하시도다', inputs),
   );
   slides.push(
-    buildOrdinarySlide(
+    ...buildOrdinarySlides(
       'memorial_acclamation',
       'eucharist',
       '성찬 전례',
@@ -441,7 +521,7 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
     ),
   );
   slides.push(
-    buildOrdinarySlide(
+    ...buildOrdinarySlides(
       'doxology_amen',
       'eucharist',
       '성찬 전례',
@@ -450,10 +530,10 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
     ),
   );
   slides.push(
-    buildOrdinarySlide('lords_prayer', 'eucharist', '성찬 전례', '주님의 기도', inputs),
+    ...buildOrdinarySlides('lords_prayer', 'eucharist', '성찬 전례', '주님의 기도', inputs),
   );
   slides.push(
-    buildOrdinarySlide(
+    ...buildOrdinarySlides(
       'deliver_us',
       'eucharist',
       '성찬 전례',
@@ -462,7 +542,7 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
     ),
   );
   slides.push(
-    buildOrdinarySlide('agnus_dei', 'eucharist', '성찬 전례', '하느님의 어린양', inputs),
+    ...buildOrdinarySlides('agnus_dei', 'eucharist', '성찬 전례', '하느님의 어린양', inputs),
   );
 
   // 성체성가 1, 2
@@ -471,7 +551,7 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
 
   // 영성체 후 묵상 성화
   slides.push(
-    buildOrdinarySlide('communion_art', 'eucharist', '성찬 전례', '영성체 후 묵상 성화', inputs, {
+    ...buildOrdinarySlides('communion_art', 'eucharist', '성찬 전례', '영성체 후 묵상 성화', inputs, {
       headerBadge: '영성체 후 묵상',
       subtitle: day?.communionAntiphon?.body,
     }),

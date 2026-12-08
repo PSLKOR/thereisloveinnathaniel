@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kdf": "PBKDF2-SHA256",
+  "iterations": 200000,
+  "saltB64": "gkzIWbEh0w1NYVbcfgfMyg==",
+  "verifyIvB64": "lQDkhMmiwxJRUsoA",
+  "verifyCipherB64": "DmmGE5twU8KENPiG4Gy+yhyX5Lt15kU5mcMD7yUqFxdQLuX3CZg/2JVRPUY=",
+  "mimeType": "image/jpeg",
+  "pageMin": 19,
+  "pageMax": 799,
+  "totalPages": 781,
+  "generatedAt": "2026-12-08T07:21:33.602Z"
+}

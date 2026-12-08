@@ -9,9 +9,11 @@ import {
   EyeOff,
   FileText,
   Image as ImageIcon,
+  Lock,
   Moon,
   Music,
   Play,
+  ShieldCheck,
   Sun,
 } from 'lucide-react';
 import type {
@@ -31,7 +33,7 @@ import {
 } from './lib/liturgyEngine';
 import { pickDefaultSongsForDay } from './lib/hymnRecommender';
 import { DEFAULT_NOTICE_CONFIG, PRAYER_PRESETS } from './lib/prayersData';
-import { buildSlideDeck } from './lib/slideDeckBuilder';
+import { buildSlideDeck, DEFAULT_ORDINARY_PAGES } from './lib/slideDeckBuilder';
 import { pdfExtractor } from './lib/pdfScoreExtractor';
 import {
   deleteStoredAsset,
@@ -43,8 +45,10 @@ import {
   type ExtractedPptxImage,
 } from './lib/assetStore';
 import { exportDeckToPptx } from './lib/pptxExporter';
+import { scoreVault } from './lib/scoreVault';
 import { SlideView } from './components/SlideView';
 import { PresentationModal } from './components/PresentationModal';
+import { PasswordGate } from './components/PasswordGate';
 import { LiturgyPanel } from './components/LiturgyPanel';
 import { HymnsPanel } from './components/HymnsPanel';
 import { AssetsPanel } from './components/AssetsPanel';
@@ -85,6 +89,17 @@ export const App: React.FC = () => {
   const [ordinaryAssets, setOrdinaryAssets] = useState<Record<string, StoredImageAsset>>({});
   const [customSongImages, setCustomSongImages] = useState<Record<string, string>>({});
   const [pdfPageCache, setPdfPageCache] = useState<Record<number, string>>({});
+  const [vaultState, setVaultState] = useState<{
+    checking: boolean;
+    hasVault: boolean;
+    unlocked: boolean;
+    totalPages: number;
+  }>({
+    checking: true,
+    hasVault: false,
+    unlocked: false,
+    totalPages: 0,
+  });
   const [pdfInfo, setPdfInfo] = useState({
     loaded: false,
     fileName: null as string | null,
@@ -128,8 +143,41 @@ export const App: React.FC = () => {
     toastTimer.current = window.setTimeout(() => setToast(null), 3200);
   }, []);
 
-  // Load JSON datasets + IndexedDB assets on mount
+  // Check encrypted score vault & session on mount
   useEffect(() => {
+    let cancelled = false;
+    async function initVault() {
+      const manifest = await scoreVault.loadManifest();
+      if (cancelled) return;
+      if (!manifest) {
+        setVaultState({
+          checking: false,
+          hasVault: false,
+          unlocked: false,
+          totalPages: 0,
+        });
+        return;
+      }
+      const restored = await scoreVault.tryRestoreSession();
+      if (cancelled) return;
+      setVaultState({
+        checking: false,
+        hasVault: true,
+        unlocked: restored,
+        totalPages: manifest.totalPages,
+      });
+    }
+    initVault();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Load JSON datasets + IndexedDB assets once unlocked (or when no vault)
+  useEffect(() => {
+    if (vaultState.checking) return;
+    if (vaultState.hasVault && !vaultState.unlocked) return;
+    if (bundle && catalog) return;
     let cancelled = false;
     async function boot() {
       try {
@@ -180,7 +228,7 @@ export const App: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [vaultState.checking, vaultState.hasVault, vaultState.unlocked, bundle, catalog]);
 
   // Persist user preferences cleanly
   useEffect(() => {
@@ -253,30 +301,56 @@ export const App: React.FC = () => {
         if (p >= 1) pages.add(p);
       }
     }
+    // Include built-in Mass Ordinary pages (신상옥 미사곡)
+    for (const [key, pageList] of Object.entries(DEFAULT_ORDINARY_PAGES)) {
+      if (!pageList) continue;
+      if (key === 'gloria' && !config.includeGloria) continue;
+      if (ordinaryAssets[key]) continue;
+      for (const rawPage of pageList) {
+        const p = rawPage + config.pdfPageOffset;
+        if (p >= 1) pages.add(p);
+      }
+    }
     return [...pages].sort((a, b) => a - b);
   }, [
     config.selectedSongs,
     config.signOfCrossSongNo,
     config.pdfPageOffset,
+    config.includeGloria,
+    ordinaryAssets,
     songMap,
   ]);
 
   useEffect(() => {
-    if (!pdfInfo.loaded || neededPdfPages.length === 0) return;
+    if (neededPdfPages.length === 0) return;
+    if (!pdfInfo.loaded && !vaultState.unlocked) return;
     let cancelled = false;
+
     async function extractNeeded() {
       const updates: Record<number, string> = {};
-      for (const p of neededPdfPages) {
-        const rendered = await pdfExtractor.renderPage(p, {
-          scale: 2.0,
-          autoCrop: config.autoCropScores,
-        });
-        if (cancelled) return;
-        if (rendered) {
-          updates[p] = rendered.dataUrl;
+      if (pdfInfo.loaded) {
+        for (const p of neededPdfPages) {
+          const rendered = await pdfExtractor.renderPage(p, {
+            scale: 2.0,
+            autoCrop: config.autoCropScores,
+          });
+          if (cancelled) return;
+          if (rendered) {
+            updates[p] = rendered.dataUrl;
+          }
         }
+      } else if (vaultState.unlocked) {
+        await Promise.all(
+          neededPdfPages.map(async (p) => {
+            const dataUrl = await scoreVault.decryptPage(p);
+            if (!cancelled && dataUrl) {
+              updates[p] = dataUrl;
+            }
+          }),
+        );
       }
-      if (!cancelled) {
+
+      if (!cancelled && Object.keys(updates).length > 0) {
         setPdfPageCache((prev) => ({ ...prev, ...updates }));
       }
     }
@@ -284,7 +358,23 @@ export const App: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [pdfInfo.loaded, neededPdfPages, config.autoCropScores]);
+  }, [pdfInfo.loaded, vaultState.unlocked, neededPdfPages, config.autoCropScores]);
+
+  const handleUnlockVault = async (password: string, rememberDevice: boolean) => {
+    const ok = await scoreVault.unlockWithPassword(password, rememberDevice);
+    if (ok) {
+      setPdfPageCache({});
+      setVaultState((prev) => ({ ...prev, unlocked: true }));
+      notify('인증 완료 · 암호화된 전곡 악보 보관함이 열렸습니다.');
+    }
+    return ok;
+  };
+
+  const handleLockVault = () => {
+    scoreVault.lock();
+    setPdfPageCache({});
+    setVaultState((prev) => ({ ...prev, unlocked: false }));
+  };
 
   const handleSelectPdfFile = async (file: File) => {
     try {
@@ -485,6 +575,33 @@ export const App: React.FC = () => {
     return groups;
   }, [allSlides]);
 
+  if (vaultState.checking) {
+    return (
+      <div
+        style={{
+          height: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: 'var(--text-muted)',
+          fontSize: 15,
+          fontWeight: 600,
+        }}
+      >
+        청년회 미사 PPT 스튜디오 보안 상태를 확인하는 중...
+      </div>
+    );
+  }
+
+  if (vaultState.hasVault && !vaultState.unlocked) {
+    return (
+      <PasswordGate
+        totalPages={vaultState.totalPages}
+        onUnlock={handleUnlockVault}
+      />
+    );
+  }
+
   if (loadError) {
     return (
       <div style={{ padding: 40, textAlign: 'center' }}>
@@ -551,11 +668,28 @@ export const App: React.FC = () => {
           <button
             className="btn btn-sm"
             onClick={() => setActiveTab('hymns')}
-            title="로컬 PDF 연결 상태"
+            title="악보 연결 상태"
           >
-            <FileText size={14} />
-            {pdfInfo.loaded ? 'PDF 연결됨' : 'PDF 연결'}
+            {vaultState.unlocked && !pdfInfo.loaded ? (
+              <>
+                <ShieldCheck size={14} /> 내장 악보 ({vaultState.totalPages}p)
+              </>
+            ) : (
+              <>
+                <FileText size={14} /> {pdfInfo.loaded ? 'PDF 연결됨' : 'PDF 연결'}
+              </>
+            )}
           </button>
+
+          {vaultState.hasVault && vaultState.unlocked && (
+            <button
+              className="btn btn-sm"
+              onClick={handleLockVault}
+              title="잠금 (공용 PC 사용 후 잠그기)"
+            >
+              <Lock size={13} /> 잠금
+            </button>
+          )}
 
           <button
             className="btn btn-sm"
@@ -644,6 +778,10 @@ export const App: React.FC = () => {
                 songMap={songMap}
                 archive={archive}
                 config={config}
+                vaultInfo={{
+                  unlocked: vaultState.unlocked,
+                  totalPages: vaultState.totalPages,
+                }}
                 pdfInfo={pdfInfo}
                 customSongImages={customSongImages}
                 onSelectPdfFile={handleSelectPdfFile}

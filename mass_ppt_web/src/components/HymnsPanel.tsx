@@ -26,6 +26,7 @@ interface HymnsPanelProps {
   songMap: Map<number, SongEntry>;
   archive: ParishArchive | null;
   config: MassConfigState;
+  vaultInfo: { unlocked: boolean; totalPages: number };
   pdfInfo: { loaded: boolean; fileName: string | null; numPages: number };
   customSongImages: Record<string, string>;
   onSelectPdfFile: (file: File) => void;
@@ -48,6 +49,7 @@ export const HymnsPanel: React.FC<HymnsPanelProps> = ({
   songMap,
   archive,
   config,
+  vaultInfo,
   pdfInfo,
   customSongImages,
   onSelectPdfFile,
@@ -101,15 +103,19 @@ export const HymnsPanel: React.FC<HymnsPanelProps> = ({
 
   return (
     <>
-      {/* 1. 로컬 PDF 연동 카드 */}
+      {/* 1. 기본 탑재 암호화 악보 & 로컬 PDF 연동 카드 */}
       <div className="section-card">
         <div className="section-card-title">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <FileText size={14} /> 『나는 주님께 노래하리라』 PDF
+            <FileText size={14} /> 『나는 주님께 노래하리라』 악보
           </span>
           {pdfInfo.loaded ? (
             <span className="badge badge-ok">
-              <CheckCircle2 size={11} /> {pdfInfo.numPages}p 연결됨
+              <CheckCircle2 size={11} /> 로컬 PDF {pdfInfo.numPages}p
+            </span>
+          ) : vaultInfo.unlocked ? (
+            <span className="badge badge-ok">
+              <CheckCircle2 size={11} /> 내장 {vaultInfo.totalPages}p 자동 연결
             </span>
           ) : (
             <span className="badge badge-warn">미연결</span>
@@ -143,10 +149,14 @@ export const HymnsPanel: React.FC<HymnsPanelProps> = ({
           <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 4 }}>
             {pdfInfo.loaded
               ? pdfInfo.fileName
-              : '로컬 PDF 선택 또는 드래그&드롭'}
+              : vaultInfo.unlocked
+                ? `암호화 전곡 악보(${vaultInfo.totalPages}쪽) 기본 탑재 완료`
+                : '로컬 PDF 선택 또는 드래그&드롭'}
           </div>
           <div style={{ fontSize: 11, color: 'var(--text-subtle)', lineHeight: 1.45 }}>
-            파일은 서버로 업로드되지 않고 브라우저 내에서만 악보 페이지를 추출합니다.
+            {vaultInfo.unlocked
+              ? '별도 PDF 없이 선곡한 곡이 즉시 복호화됩니다. 다른 PDF로 덮어쓰려면 클릭하세요.'
+              : '파일은 서버로 업로드되지 않고 브라우저 내에서만 악보 페이지를 추출합니다.'}
           </div>
         </div>
 

@@ -963,6 +963,185 @@ textarea {
   z-index: 5000;
 }
 
+/* ==================== Password Gate (Canva Jeju Sanctuary) ==================== */
+.gate-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 80% 10%, #fdf8ee 0%, #f5efe4 55%, #ece3d2 100%);
+}
+
+.gate-card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 22px 55px rgba(36, 48, 40, 0.12);
+}
+
+.gate-visual {
+  position: relative;
+  height: 176px;
+  background: #f5ede0;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: 22px 24px;
+}
+
+.gate-visual-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+}
+
+.gate-visual-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(250, 246, 237, 0.16) 0%,
+    rgba(36, 48, 40, 0.56) 65%,
+    rgba(28, 39, 32, 0.82) 100%
+  );
+}
+
+.gate-visual-caption {
+  position: relative;
+  z-index: 2;
+  color: #fffdf9;
+}
+
+.gate-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #f0d290;
+  margin-bottom: 5px;
+}
+
+.gate-heading {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.gate-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: rgba(255, 253, 249, 0.86);
+}
+
+.gate-form {
+  padding: 22px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gate-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gate-notice {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.gate-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.gate-input-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--text-subtle);
+  pointer-events: none;
+}
+
+.gate-input {
+  padding-left: 36px;
+  padding-right: 38px;
+  height: 42px;
+  font-size: 14px;
+}
+
+.gate-eye-btn {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: var(--text-subtle);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gate-eye-btn:hover {
+  color: var(--brand-olive-deep);
+}
+
+.gate-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.gate-error {
+  background: #fbf0f0;
+  border: 1px solid #eccaca;
+  color: #8d3337;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 9px 12px;
+  border-radius: 10px;
+}
+
+.gate-submit {
+  height: 44px;
+  font-size: 14px;
+  width: 100%;
+}
+
+.gate-footer {
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+.gate-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-olive);
+  text-decoration: none;
+}
+
+.gate-back-link:hover {
+  text-decoration: underline;
+}
+
 @media (max-width: 1180px) {
   .workspace {
     grid-template-columns: 340px 1fr 210px;
