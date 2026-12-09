@@ -12,11 +12,15 @@ import {
   Lock,
   Moon,
   Music,
+  Pencil,
   Play,
+  Plus,
   ShieldCheck,
   Sun,
+  Trash2,
 } from 'lucide-react';
 import type {
+  CustomSlideItem,
   DailyMassBundle,
   HymnSlotKey,
   MassConfigState,
@@ -45,8 +49,10 @@ import { clearScoreSplitCache, splitScoreImage } from './lib/scoreSplitter';
 import {
   deleteStoredAsset,
   loadAllStoredAssets,
+  loadCustomSlides,
   loadSavedPrefs,
   readImageFileAsAsset,
+  saveCustomSlides,
   savePrefs,
   saveStoredAsset,
   type ExtractedPptxImage,
@@ -55,6 +61,7 @@ import { exportDeckToPptx } from './lib/pptxExporter';
 import { scoreVault } from './lib/scoreVault';
 import { SlideView } from './components/SlideView';
 import { PresentationModal } from './components/PresentationModal';
+import { CustomSlideModal } from './components/CustomSlideModal';
 import { PasswordGate } from './components/PasswordGate';
 import { LiturgyPanel } from './components/LiturgyPanel';
 import { HymnsPanel } from './components/HymnsPanel';
@@ -71,7 +78,8 @@ const DEFAULT_PREFS = {
   autoCropScores: true,
   scoreLinesPerSlide: 3,
   useJejuJuboArt: true,
-  creed: 'apostles' as const,
+  creed: 'nicene' as const,
+  creedDefaultMigratedV2: false,
   includeEndingNotice: true,
   enabledPrayersBefore: PRAYER_PRESETS.filter(
     (p) => p.category === 'before' && p.defaultEnabled,
@@ -93,6 +101,9 @@ export const App: React.FC = () => {
     width: number;
     height: number;
   } | null>(null);
+  const [customSlides, setCustomSlides] = useState<CustomSlideItem[]>([]);
+  const [customModalOpen, setCustomModalOpen] = useState(false);
+  const [editingCustomSlide, setEditingCustomSlide] = useState<CustomSlideItem | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<LeftTab>('liturgy');
@@ -132,7 +143,7 @@ export const App: React.FC = () => {
     autoLentAcclamation: true,
     sequence: 'none',
     autoSequence: true,
-    creed: savedPrefs.creed,
+    creed: savedPrefs.creedDefaultMigratedV2 ? savedPrefs.creed : 'nicene',
     theme: savedPrefs.theme,
     selectedSongs: {
       entrance: 266,
@@ -201,21 +212,23 @@ export const App: React.FC = () => {
     let cancelled = false;
     async function boot() {
       try {
-        const [bundleRes, catalogRes, archiveRes, assets, juboManifest] = await Promise.all([
-          fetch('./data/daily_mass_bundle.json').then((r) => {
-            if (!r.ok) throw new Error('매일미사 데이터를 불러올 수 없습니다.');
-            return r.json() as Promise<DailyMassBundle>;
-          }),
-          fetch('./data/najuno_catalog.json').then((r) => {
-            if (!r.ok) throw new Error('성가 카탈로그를 불러올 수 없습니다.');
-            return r.json() as Promise<NajunoCatalog>;
-          }),
-          fetch('./data/parish_archive.json')
-            .then((r) => (r.ok ? (r.json() as Promise<ParishArchive>) : null))
-            .catch(() => null),
-          loadAllStoredAssets(),
-          loadJejuJuboManifest(),
-        ]);
+        const [bundleRes, catalogRes, archiveRes, assets, juboManifest, storedCustom] =
+          await Promise.all([
+            fetch('./data/daily_mass_bundle.json').then((r) => {
+              if (!r.ok) throw new Error('매일미사 데이터를 불러올 수 없습니다.');
+              return r.json() as Promise<DailyMassBundle>;
+            }),
+            fetch('./data/najuno_catalog.json').then((r) => {
+              if (!r.ok) throw new Error('성가 카탈로그를 불러올 수 없습니다.');
+              return r.json() as Promise<NajunoCatalog>;
+            }),
+            fetch('./data/parish_archive.json')
+              .then((r) => (r.ok ? (r.json() as Promise<ParishArchive>) : null))
+              .catch(() => null),
+            loadAllStoredAssets(),
+            loadJejuJuboManifest(),
+            loadCustomSlides(),
+          ]);
 
         if (cancelled) return;
         setBundle(bundleRes);
@@ -223,6 +236,7 @@ export const App: React.FC = () => {
         setArchive(archiveRes);
         setOrdinaryAssets(assets);
         setJejuJuboManifest(juboManifest);
+        setCustomSlides(storedCustom);
 
         const initialDate = pickInitialDate(bundleRes);
         const day = bundleRes.days[initialDate] ?? null;
@@ -263,6 +277,7 @@ export const App: React.FC = () => {
       scoreLinesPerSlide: config.scoreLinesPerSlide,
       useJejuJuboArt: config.useJejuJuboArt,
       creed: config.creed,
+      creedDefaultMigratedV2: true,
       includeEndingNotice: config.includeEndingNotice,
       enabledPrayersBefore: config.enabledPrayersBefore,
       enabledPrayersAfter: config.enabledPrayersAfter,
@@ -636,6 +651,61 @@ export const App: React.FC = () => {
     notify('저장된 이미지를 삭제했습니다.');
   };
 
+  const persistCustomSlides = useCallback((next: CustomSlideItem[]) => {
+    setCustomSlides(next);
+    void saveCustomSlides(next);
+  }, []);
+
+  const handleAddCustomSlides = (items: CustomSlideItem[]) => {
+    const next = [...customSlides, ...items];
+    persistCustomSlides(next);
+    if (items[0]) setActiveSlideId(items[0].id);
+    notify(
+      items.length > 1
+        ? `임의 슬라이드 ${items.length}장을 추가했습니다.`
+        : `임의 슬라이드 '${items[0]?.label ?? ''}'을(를) 추가했습니다.`,
+    );
+  };
+
+  const handleUpdateCustomSlide = (updated: CustomSlideItem) => {
+    const next = customSlides.map((s) => (s.id === updated.id ? updated : s));
+    persistCustomSlides(next);
+    setActiveSlideId(updated.id);
+    setEditingCustomSlide(null);
+    notify('임의 슬라이드를 수정했습니다.');
+  };
+
+  const handleDeleteCustomSlide = (id: string) => {
+    const next = customSlides.filter((s) => s.id !== id);
+    persistCustomSlides(next);
+    if (editingCustomSlide?.id === id) {
+      setEditingCustomSlide(null);
+    }
+    notify('임의 슬라이드를 삭제했습니다.');
+  };
+
+  const handleMoveCustomSlide = (id: string, direction: 'up' | 'down') => {
+    const idx = customSlides.findIndex((s) => s.id === id);
+    if (idx < 0) return;
+    const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
+    if (swapIdx < 0 || swapIdx >= customSlides.length) return;
+    const next = [...customSlides];
+    [next[idx], next[swapIdx]] = [next[swapIdx], next[idx]];
+    persistCustomSlides(next);
+  };
+
+  const openAddCustomSlideModal = () => {
+    setEditingCustomSlide(null);
+    setCustomModalOpen(true);
+  };
+
+  const openEditCustomSlideModal = (slideId: string) => {
+    const target = customSlides.find((s) => s.id === slideId) ?? null;
+    if (!target) return;
+    setEditingCustomSlide(target);
+    setCustomModalOpen(true);
+  };
+
   // Build full slide deck
   const { slides: allSlides, psalm, acclamation } = useMemo(
     () =>
@@ -649,6 +719,7 @@ export const App: React.FC = () => {
         ordinaryAssets,
         jejuJuboArtUrl: activeJejuJuboArtUrl,
         jejuJuboLabel: activeJejuJuboLabel,
+        customSlides,
       }),
     [
       currentDay,
@@ -660,6 +731,7 @@ export const App: React.FC = () => {
       ordinaryAssets,
       activeJejuJuboArtUrl,
       activeJejuJuboLabel,
+      customSlides,
     ],
   );
 
@@ -693,7 +765,7 @@ export const App: React.FC = () => {
 
   // Studio keyboard navigation
   useEffect(() => {
-    if (presenting) return;
+    if (presenting || customModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -710,7 +782,7 @@ export const App: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [allSlides, presenting, selectedIndex]);
+  }, [allSlides, presenting, customModalOpen, selectedIndex]);
 
   const handleExportPptx = async () => {
     if (activeSlides.length === 0) return;
@@ -838,6 +910,15 @@ export const App: React.FC = () => {
         </div>
 
         <div className="topbar-actions">
+          <button
+            className="btn btn-sm"
+            onClick={openAddCustomSlideModal}
+            title="텍스트·이미지·악보 슬라이드를 임의로 추가"
+          >
+            <Plus size={14} /> 슬라이드 추가
+            {customSlides.length > 0 ? ` (${customSlides.length})` : ''}
+          </button>
+
           <button
             className="btn btn-sm"
             onClick={() => setActiveTab('hymns')}
@@ -1012,19 +1093,48 @@ export const App: React.FC = () => {
               >
                 {currentSlide?.label}
               </strong>
+              {currentSlide?.isCustom && (
+                <span className="badge badge-ok">임의 추가</span>
+              )}
               {isCurrentHidden && (
                 <span className="badge badge-warn">숨김 처리됨 (발표·다운로드 제외)</span>
               )}
             </div>
 
             {currentSlide && (
-              <button
-                className="btn btn-sm"
-                onClick={() => toggleSlideHidden(currentSlide.id)}
-              >
-                {isCurrentHidden ? <Eye size={13} /> : <EyeOff size={13} />}
-                {isCurrentHidden ? '이 슬라이드 다시 표시' : '이 슬라이드 숨기기'}
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                {currentSlide.isCustom && (
+                  <>
+                    <button
+                      className="btn btn-sm"
+                      onClick={() => openEditCustomSlideModal(currentSlide.id)}
+                    >
+                      <Pencil size={12} /> 편집
+                    </button>
+                    <button
+                      className="btn btn-sm"
+                      style={{ color: '#be123c' }}
+                      onClick={() => handleDeleteCustomSlide(currentSlide.id)}
+                    >
+                      <Trash2 size={12} /> 삭제
+                    </button>
+                  </>
+                )}
+                <button
+                  className="btn btn-sm"
+                  onClick={openAddCustomSlideModal}
+                  title="현재 슬라이드 바로 뒤에 임의 슬라이드 추가"
+                >
+                  <Plus size={12} /> 이 뒤에 추가
+                </button>
+                <button
+                  className="btn btn-sm"
+                  onClick={() => toggleSlideHidden(currentSlide.id)}
+                >
+                  {isCurrentHidden ? <Eye size={13} /> : <EyeOff size={13} />}
+                  {isCurrentHidden ? '이 슬라이드 다시 표시' : '이 슬라이드 숨기기'}
+                </button>
+              </div>
             )}
           </div>
 
@@ -1082,10 +1192,20 @@ export const App: React.FC = () => {
         {/* Right Filmstrip */}
         <aside className="filmstrip">
           <div className="filmstrip-header">
-            <span>전체 슬라이드</span>
-            <span className="badge badge-accent">
-              발표 {activeSlides.length} / {allSlides.length}장
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span>전체 슬라이드</span>
+              <span className="badge badge-accent">
+                {activeSlides.length}/{allSlides.length}
+              </span>
+            </div>
+            <button
+              className="btn btn-sm"
+              style={{ padding: '3px 8px', fontSize: 11 }}
+              onClick={openAddCustomSlideModal}
+              title="임의 PPT 슬라이드 추가 창 열기"
+            >
+              <Plus size={12} /> 추가
+            </button>
           </div>
 
           <div className="filmstrip-list">
@@ -1111,6 +1231,14 @@ export const App: React.FC = () => {
                         <span className="film-meta-label">
                           {index + 1}. {slide.label}
                         </span>
+                        {slide.isCustom && (
+                          <span
+                            className="badge badge-ok"
+                            style={{ fontSize: 9.5, padding: '0px 5px', flexShrink: 0 }}
+                          >
+                            추가
+                          </span>
+                        )}
                         {hidden && <EyeOff size={11} />}
                       </div>
                     </button>
@@ -1121,6 +1249,25 @@ export const App: React.FC = () => {
           </div>
         </aside>
       </div>
+
+      {/* Custom Slide Add / Edit Modal */}
+      <CustomSlideModal
+        open={customModalOpen}
+        editingSlide={editingCustomSlide}
+        defaultPlacement={currentSlide ? `after:${currentSlide.id}` : 'end'}
+        allSlides={allSlides}
+        customSlides={customSlides}
+        theme={config.theme}
+        onClose={() => {
+          setCustomModalOpen(false);
+          setEditingCustomSlide(null);
+        }}
+        onAddSlides={handleAddCustomSlides}
+        onUpdateSlide={handleUpdateCustomSlide}
+        onDeleteSlide={handleDeleteCustomSlide}
+        onMoveSlide={handleMoveCustomSlide}
+        onSelectForEdit={(item) => setEditingCustomSlide(item)}
+      />
 
       {/* Fullscreen Presentation Modal */}
       {presenting && (

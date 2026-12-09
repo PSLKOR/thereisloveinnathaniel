@@ -285,8 +285,8 @@ export const LiturgyPanel: React.FC<LiturgyPanelProps> = ({
             value={config.creed}
             onChange={(e) => onUpdateConfig({ creed: e.target.value as CreedType })}
           >
-            <option value="apostles">사도 신경 (기본)</option>
-            <option value="nicene">니케아-콘스탄티노폴리스 신경</option>
+            <option value="nicene">니케아-콘스탄티노폴리스 신경 (기본)</option>
+            <option value="apostles">사도 신경</option>
           </select>
         </div>
       </div>

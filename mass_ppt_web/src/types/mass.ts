@@ -209,6 +209,24 @@ export interface SlideModel {
   hiddenByRule?: boolean;
   ruleReason?: string;
   isLentMode?: boolean;
+  isCustom?: boolean;
+}
+
+export type CustomSlideMode = 'text' | 'image_full' | 'image_score';
+
+export interface CustomSlideItem {
+  id: string;
+  mode: CustomSlideMode;
+  label: string;
+  title?: string;
+  subtitle?: string;
+  lines?: string[];
+  footerNote?: string;
+  imageUrl?: string;
+  placement: string; // 'start' | 'end' | 'section:<MassSectionKey>' | 'after:<slideId>'
+  section: MassSectionKey;
+  sectionLabel: string;
+  createdAt: number;
 }
 
 export interface NoticeConfig {
