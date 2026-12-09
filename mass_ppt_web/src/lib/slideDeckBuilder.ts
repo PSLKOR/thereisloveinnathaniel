@@ -1,7 +1,9 @@
 import type {
+  CustomSlideItem,
   DailyMassDay,
   HymnSlotKey,
   MassConfigState,
+  MassSectionKey,
   OrdinaryAssetKey,
   ParsedAcclamation,
   ParsedPsalm,
@@ -35,6 +37,7 @@ export interface DeckBuildInputs {
   ordinaryAssets: Record<string, StoredImageAsset>; // OrdinaryAssetKey -> StoredImageAsset
   jejuJuboArtUrl?: string | null; // Resolved Jeju Diocese weekly bulletin page-1 artwork URL/dataURL
   jejuJuboLabel?: string | null;
+  customSlides?: CustomSlideItem[];
 }
 
 export const ORDINARY_ASSET_META: Record<
@@ -649,5 +652,168 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
     slides.push(buildNoticeSlide('notice-after', 'concluding', '마침 예식', config));
   }
 
-  return { slides, psalm, acclamation };
+  const finalSlides =
+    inputs.customSlides && inputs.customSlides.length > 0
+      ? insertCustomSlides(slides, inputs.customSlides)
+      : slides;
+
+  return { slides: finalSlides, psalm, acclamation };
+}
+
+export const SECTION_LABELS: Record<MassSectionKey, string> = {
+  before: '미사 전',
+  introductory: '시작 예식',
+  word: '말씀 전례',
+  eucharist: '성찬 전례',
+  concluding: '마침 예식',
+};
+
+export function customItemToSlideModel(
+  item: CustomSlideItem,
+  sectionOverride?: { section: MassSectionKey; sectionLabel: string },
+): SlideModel {
+  const section = sectionOverride?.section ?? item.section;
+  const sectionLabel = sectionOverride?.sectionLabel ?? item.sectionLabel;
+
+  if (item.mode === 'image_full') {
+    return {
+      id: item.id,
+      section,
+      sectionLabel,
+      label: item.label || item.title || '임의 이미지 슬라이드',
+      kind: 'image_full',
+      headerBadge: item.title || '임의 추가 슬라이드',
+      title: item.title || item.label || '임의 추가 슬라이드',
+      subtitle: item.subtitle,
+      imageUrl: item.imageUrl,
+      isCustom: true,
+    };
+  }
+
+  if (item.mode === 'image_score') {
+    return {
+      id: item.id,
+      section,
+      sectionLabel,
+      label: item.label || item.title || '임의 악보·문서 슬라이드',
+      kind: 'score',
+      headerBadge: item.subtitle || '임의 추가 악보',
+      title: item.title || item.label,
+      songTitle: item.title || item.label || '임의 추가 슬라이드',
+      imageUrl: item.imageUrl,
+      isCustom: true,
+    };
+  }
+
+  return {
+    id: item.id,
+    section,
+    sectionLabel,
+    label: item.label || item.title || '임의 텍스트 슬라이드',
+    kind: 'prayer',
+    headerBadge: item.title || '안내',
+    title: item.title || item.label || '안내',
+    subtitle: item.subtitle,
+    lines: item.lines && item.lines.length > 0 ? item.lines : [''],
+    footerNote: item.footerNote,
+    isCustom: true,
+  };
+}
+
+function insertCustomSlides(
+  baseSlides: SlideModel[],
+  customSlides: CustomSlideItem[],
+): SlideModel[] {
+  const result = [...baseSlides];
+  // Track last inserted slide ID for each placement anchor so multiple slides
+  // sharing the same placement preserve their creation/list order.
+  const lastInsertedForPlacement = new Map<string, string>();
+
+  for (const item of customSlides) {
+    const { placement } = item;
+    const prevAtSameAnchor = lastInsertedForPlacement.get(placement);
+
+    if (prevAtSameAnchor) {
+      const prevIdx = result.findIndex((s) => s.id === prevAtSameAnchor);
+      if (prevIdx >= 0) {
+        const anchor = result[prevIdx];
+        result.splice(
+          prevIdx + 1,
+          0,
+          customItemToSlideModel(item, {
+            section: anchor.section,
+            sectionLabel: anchor.sectionLabel,
+          }),
+        );
+        lastInsertedForPlacement.set(placement, item.id);
+        continue;
+      }
+    }
+
+    if (placement === 'start') {
+      const firstSection: MassSectionKey = result[0]?.section ?? 'before';
+      const firstLabel = result[0]?.sectionLabel ?? SECTION_LABELS[firstSection];
+      result.unshift(
+        customItemToSlideModel(item, {
+          section: firstSection,
+          sectionLabel: firstLabel,
+        }),
+      );
+      lastInsertedForPlacement.set(placement, item.id);
+      continue;
+    }
+
+    if (placement.startsWith('after:')) {
+      const targetId = placement.slice('after:'.length);
+      const targetIdx = result.findIndex((s) => s.id === targetId);
+      if (targetIdx >= 0) {
+        const anchor = result[targetIdx];
+        result.splice(
+          targetIdx + 1,
+          0,
+          customItemToSlideModel(item, {
+            section: anchor.section,
+            sectionLabel: anchor.sectionLabel,
+          }),
+        );
+        lastInsertedForPlacement.set(placement, item.id);
+        continue;
+      }
+    }
+
+    if (placement.startsWith('section:')) {
+      const secKey = placement.slice('section:'.length) as MassSectionKey;
+      let lastSecIdx = -1;
+      for (let i = result.length - 1; i >= 0; i--) {
+        if (result[i].section === secKey) {
+          lastSecIdx = i;
+          break;
+        }
+      }
+      if (lastSecIdx >= 0) {
+        const secLabel = result[lastSecIdx].sectionLabel;
+        result.splice(
+          lastSecIdx + 1,
+          0,
+          customItemToSlideModel(item, {
+            section: secKey,
+            sectionLabel: secLabel,
+          }),
+        );
+        lastInsertedForPlacement.set(placement, item.id);
+        continue;
+      }
+    }
+
+    // Fallback ('end' or missing anchor): append to end of matching section or deck end
+    result.push(
+      customItemToSlideModel(item, {
+        section: item.section || 'concluding',
+        sectionLabel: item.sectionLabel || SECTION_LABELS[item.section || 'concluding'],
+      }),
+    );
+    lastInsertedForPlacement.set(placement, item.id);
+  }
+
+  return result;
 }
