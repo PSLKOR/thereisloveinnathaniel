@@ -1,0 +1,44 @@
+name: Sync Jeju Diocese Weekly Bulletin Artwork
+
+on:
+  schedule:
+    # Thu / Fri / Sat 09:00 KST (00:00 UTC) — Jeju Diocese publishes <가톨릭제주> mid-week
+    - cron: '0 0 * * 4,5,6'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-jeju-jubo
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow
+        run: pip install --quiet pillow
+
+      - name: Sync latest <가톨릭제주> page-1 cover artworks
+        run: python3 mass_ppt_web/scripts/sync_jeju_jubo.py --pages 2 --max-items 14 --keep 60
+
+      - name: Commit & push if new bulletin artwork was added
+        run: |
+          if git status --porcelain mass_ppt_web/public/data/jeju_jubo | grep -q .; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add mass_ppt_web/public/data/jeju_jubo
+            git commit -m "chore: sync Jeju Diocese weekly bulletin artwork"
+            git push
+          else
+            echo "No new Jeju Diocese bulletin artwork."
+          fi
