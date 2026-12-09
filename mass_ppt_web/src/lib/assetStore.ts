@@ -1,11 +1,12 @@
 import JSZip from 'jszip';
-import type { CustomSlideItem, StoredImageAsset } from '../types/mass';
+import type { CustomSlideItem, SavedMassDatePlan, StoredImageAsset } from '../types/mass';
 
 const DB_NAME = 'dongkwang_mass_ppt_studio';
 const DB_VERSION = 1;
 const STORE_ASSETS = 'assets';
 const LS_PREFS_KEY = 'dongkwang_mass_ppt_prefs_v1';
 const CUSTOM_SLIDES_DB_KEY = '__custom_slides_v1__';
+const SAVED_PLANS_DB_KEY = '__saved_mass_plans_v1__';
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -31,7 +32,13 @@ export async function loadAllStoredAssets(): Promise<Record<string, StoredImageA
       req.onsuccess = () => {
         const out: Record<string, StoredImageAsset> = {};
         for (const item of (req.result as StoredImageAsset[]) ?? []) {
-          if (!item?.key || item.key === CUSTOM_SLIDES_DB_KEY) continue;
+          if (
+            !item?.key ||
+            item.key === CUSTOM_SLIDES_DB_KEY ||
+            item.key === SAVED_PLANS_DB_KEY
+          ) {
+            continue;
+          }
           out[item.key] = item;
         }
         resolve(out);
@@ -41,6 +48,41 @@ export async function loadAllStoredAssets(): Promise<Record<string, StoredImageA
   } catch {
     return {};
   }
+}
+
+export async function loadAllSavedMassPlans(): Promise<Record<string, SavedMassDatePlan>> {
+  try {
+    const db = await openDb();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_ASSETS, 'readonly');
+      const req = tx.objectStore(STORE_ASSETS).get(SAVED_PLANS_DB_KEY);
+      req.onsuccess = () => {
+        const rec = req.result as
+          | { key: string; plans?: Record<string, SavedMassDatePlan> }
+          | undefined;
+        resolve(rec?.plans && typeof rec.plans === 'object' ? rec.plans : {});
+      };
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return {};
+  }
+}
+
+export async function saveAllMassPlans(
+  plans: Record<string, SavedMassDatePlan>,
+): Promise<void> {
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_ASSETS, 'readwrite');
+    tx.objectStore(STORE_ASSETS).put({
+      key: SAVED_PLANS_DB_KEY,
+      plans,
+      updatedAt: Date.now(),
+    });
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
 }
 
 export async function loadCustomSlides(): Promise<CustomSlideItem[]> {

@@ -161,7 +161,7 @@ export const CustomSlideModal: React.FC<CustomSlideModalProps> = ({
   }, [open, onClose]);
 
   const anchorOptions = useMemo(() => {
-    return allSlides.filter((s) => s.id !== editingSlide?.id);
+    return allSlides.filter((s) => s.kind !== 'blank' && s.id !== editingSlide?.id);
   }, [allSlides, editingSlide]);
 
   const previewSlide = useMemo<SlideModel>(() => {
@@ -275,9 +275,11 @@ export const CustomSlideModal: React.FC<CustomSlideModalProps> = ({
       const safeBlocks = blocks.length > 0 ? blocks : [['']];
       const now = Date.now();
       const baseTitle = trimmedTitle || '안내';
+      const batchGroupId = safeBlocks.length > 1 ? `grp-${now}` : undefined;
 
       const newItems: CustomSlideItem[] = safeBlocks.map((lines, idx) => ({
         id: `custom-${now}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+        groupId: batchGroupId,
         mode: 'text',
         label:
           safeBlocks.length > 1

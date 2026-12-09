@@ -1,6 +1,7 @@
 import React from 'react';
-import { Calendar, RotateCcw, Sparkles } from 'lucide-react';
+import { Calendar, CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
 import type {
+  BlankSlideColor,
   CreedType,
   DailyMassBundle,
   DailyMassDay,
@@ -24,6 +25,7 @@ interface LiturgyPanelProps {
   config: MassConfigState;
   psalm: ParsedPsalm;
   acclamation: ParsedAcclamation;
+  savedPlanDates: string[];
   onChangeDate: (date: string) => void;
   onUpdateConfig: (patch: Partial<MassConfigState>) => void;
 }
@@ -34,6 +36,7 @@ export const LiturgyPanel: React.FC<LiturgyPanelProps> = ({
   config,
   psalm,
   acclamation,
+  savedPlanDates,
   onChangeDate,
   onUpdateConfig,
 }) => {
@@ -163,6 +166,25 @@ export const LiturgyPanel: React.FC<LiturgyPanelProps> = ({
           </button>
         </div>
 
+        {savedPlanDates.length > 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: '#059669', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <CheckCircle2 size={12} /> 저장된 미사 날짜 ({savedPlanDates.length})
+            </div>
+            <div className="chip-row">
+              {savedPlanDates.map((d) => (
+                <button
+                  key={d}
+                  className={`chip ${config.date === d ? 'active' : ''}`}
+                  onClick={() => onChangeDate(d)}
+                >
+                  {d.slice(5)} 저장본
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {day ? (
           <div
             style={{
@@ -288,6 +310,46 @@ export const LiturgyPanel: React.FC<LiturgyPanelProps> = ({
             <option value="nicene">니케아-콘스탄티노폴리스 신경 (기본)</option>
             <option value="apostles">사도 신경</option>
           </select>
+        </div>
+
+        <div className="toggle-row" style={{ flexDirection: 'column', gap: 8 }}>
+          <label
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              cursor: 'pointer',
+            }}
+          >
+            <div>
+              <div className="toggle-row-title">컨텐츠 사이 공백 페이지 삽입</div>
+              <div className="toggle-row-sub">
+                기도·대기화면·성가·미사곡 사이에 아무것도 안 뜨는 빈 화면 1장 추가
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={config.insertBlankBetweenContents}
+              onChange={(e) =>
+                onUpdateConfig({ insertBlankBetweenContents: e.target.checked })
+              }
+            />
+          </label>
+          {config.insertBlankBetweenContents && (
+            <div className="chip-row" style={{ width: '100%' }}>
+              {(['black', 'white'] as BlankSlideColor[]).map((color) => (
+                <button
+                  key={color}
+                  className={`chip ${config.blankSlideColor === color ? 'active' : ''}`}
+                  onClick={() => onUpdateConfig({ blankSlideColor: color })}
+                >
+                  {color === 'black' ? '검정 공백 (화면 꺼짐 · 추천)' : '흰색 공백'}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

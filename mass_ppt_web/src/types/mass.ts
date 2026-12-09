@@ -184,7 +184,10 @@ export type SlideLayoutKind =
   | 'psalm'
   | 'acclamation'
   | 'sequence'
-  | 'creed';
+  | 'creed'
+  | 'blank';
+
+export type BlankSlideColor = 'black' | 'white';
 
 export interface SlideModel {
   id: string;
@@ -192,6 +195,8 @@ export interface SlideModel {
   sectionLabel: string;
   label: string;
   kind: SlideLayoutKind;
+  contentGroup?: string;
+  blankColor?: BlankSlideColor;
   headerBadge?: string;
   title?: string;
   subtitle?: string;
@@ -216,6 +221,7 @@ export type CustomSlideMode = 'text' | 'image_full' | 'image_score';
 
 export interface CustomSlideItem {
   id: string;
+  groupId?: string;
   mode: CustomSlideMode;
   label: string;
   title?: string;
@@ -227,6 +233,25 @@ export interface CustomSlideItem {
   section: MassSectionKey;
   sectionLabel: string;
   createdAt: number;
+}
+
+export interface SavedMassDatePlan {
+  date: string;
+  selectedSongs: Record<HymnSlotKey, number | null>;
+  customSongImages: Record<string, string>;
+  signOfCrossSongNo: number | null;
+  includeGloria: boolean;
+  autoGloria: boolean;
+  isLentAcclamation: boolean;
+  autoLentAcclamation: boolean;
+  sequence: SequenceType;
+  autoSequence: boolean;
+  creed: CreedType;
+  psalmOverride?: ParsedPsalm | null;
+  acclamationOverride?: ParsedAcclamation | null;
+  jejuJuboDateOverride: string | null;
+  hiddenSlideIds: string[];
+  savedAt: number;
 }
 
 export interface NoticeConfig {
@@ -254,6 +279,8 @@ export interface MassConfigState {
   enabledPrayersBefore: string[];
   enabledPrayersAfter: string[];
   includeEndingNotice: boolean;
+  insertBlankBetweenContents: boolean;
+  blankSlideColor: BlankSlideColor;
   pdfPageOffset: number;
   autoCropScores: boolean;
   scoreLinesPerSlide: number; // 0 = no split, 3 = default 3 staves per slide (입·봉·성·파 only)

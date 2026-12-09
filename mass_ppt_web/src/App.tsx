@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   BookOpen,
   CalendarDays,
+  Check,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -15,11 +16,13 @@ import {
   Pencil,
   Play,
   Plus,
+  Save,
   ShieldCheck,
   Sun,
   Trash2,
 } from 'lucide-react';
 import type {
+  BlankSlideColor,
   CustomSlideItem,
   DailyMassBundle,
   HymnSlotKey,
@@ -27,6 +30,7 @@ import type {
   NajunoCatalog,
   OrdinaryAssetKey,
   ParishArchive,
+  SavedMassDatePlan,
   SongEntry,
   StoredImageAsset,
 } from './types/mass';
@@ -48,10 +52,12 @@ import {
 import { clearScoreSplitCache, splitScoreImage } from './lib/scoreSplitter';
 import {
   deleteStoredAsset,
+  loadAllSavedMassPlans,
   loadAllStoredAssets,
   loadCustomSlides,
   loadSavedPrefs,
   readImageFileAsAsset,
+  saveAllMassPlans,
   saveCustomSlides,
   savePrefs,
   saveStoredAsset,
@@ -81,6 +87,8 @@ const DEFAULT_PREFS = {
   creed: 'nicene' as const,
   creedDefaultMigratedV2: false,
   includeEndingNotice: true,
+  insertBlankBetweenContents: true,
+  blankSlideColor: 'black' as BlankSlideColor,
   enabledPrayersBefore: PRAYER_PRESETS.filter(
     (p) => p.category === 'before' && p.defaultEnabled,
   ).map((p) => p.id),
@@ -102,6 +110,7 @@ export const App: React.FC = () => {
     height: number;
   } | null>(null);
   const [customSlides, setCustomSlides] = useState<CustomSlideItem[]>([]);
+  const [savedPlans, setSavedPlans] = useState<Record<string, SavedMassDatePlan>>({});
   const [customModalOpen, setCustomModalOpen] = useState(false);
   const [editingCustomSlide, setEditingCustomSlide] = useState<CustomSlideItem | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -157,6 +166,8 @@ export const App: React.FC = () => {
     enabledPrayersBefore: savedPrefs.enabledPrayersBefore,
     enabledPrayersAfter: savedPrefs.enabledPrayersAfter,
     includeEndingNotice: savedPrefs.includeEndingNotice,
+    insertBlankBetweenContents: savedPrefs.insertBlankBetweenContents ?? true,
+    blankSlideColor: savedPrefs.blankSlideColor ?? 'black',
     pdfPageOffset: savedPrefs.pdfPageOffset,
     autoCropScores: savedPrefs.autoCropScores,
     scoreLinesPerSlide: savedPrefs.scoreLinesPerSlide ?? 3,
@@ -212,23 +223,31 @@ export const App: React.FC = () => {
     let cancelled = false;
     async function boot() {
       try {
-        const [bundleRes, catalogRes, archiveRes, assets, juboManifest, storedCustom] =
-          await Promise.all([
-            fetch('./data/daily_mass_bundle.json').then((r) => {
-              if (!r.ok) throw new Error('매일미사 데이터를 불러올 수 없습니다.');
-              return r.json() as Promise<DailyMassBundle>;
-            }),
-            fetch('./data/najuno_catalog.json').then((r) => {
-              if (!r.ok) throw new Error('성가 카탈로그를 불러올 수 없습니다.');
-              return r.json() as Promise<NajunoCatalog>;
-            }),
-            fetch('./data/parish_archive.json')
-              .then((r) => (r.ok ? (r.json() as Promise<ParishArchive>) : null))
-              .catch(() => null),
-            loadAllStoredAssets(),
-            loadJejuJuboManifest(),
-            loadCustomSlides(),
-          ]);
+        const [
+          bundleRes,
+          catalogRes,
+          archiveRes,
+          assets,
+          juboManifest,
+          storedCustom,
+          storedPlans,
+        ] = await Promise.all([
+          fetch('./data/daily_mass_bundle.json').then((r) => {
+            if (!r.ok) throw new Error('매일미사 데이터를 불러올 수 없습니다.');
+            return r.json() as Promise<DailyMassBundle>;
+          }),
+          fetch('./data/najuno_catalog.json').then((r) => {
+            if (!r.ok) throw new Error('성가 카탈로그를 불러올 수 없습니다.');
+            return r.json() as Promise<NajunoCatalog>;
+          }),
+          fetch('./data/parish_archive.json')
+            .then((r) => (r.ok ? (r.json() as Promise<ParishArchive>) : null))
+            .catch(() => null),
+          loadAllStoredAssets(),
+          loadJejuJuboManifest(),
+          loadCustomSlides(),
+          loadAllSavedMassPlans(),
+        ]);
 
         if (cancelled) return;
         setBundle(bundleRes);
@@ -237,23 +256,46 @@ export const App: React.FC = () => {
         setOrdinaryAssets(assets);
         setJejuJuboManifest(juboManifest);
         setCustomSlides(storedCustom);
+        setSavedPlans(storedPlans);
 
         const initialDate = pickInitialDate(bundleRes);
         const day = bundleRes.days[initialDate] ?? null;
         const rules = resolveLiturgicalRules(day);
-        const initialSongs = pickDefaultSongsForDay(day, catalogRes.songs, archiveRes);
+        const saved = storedPlans[initialDate];
 
-        setConfig((prev) => ({
-          ...prev,
-          date: initialDate,
-          includeGloria: rules.includeGloria,
-          autoGloria: true,
-          isLentAcclamation: rules.isLentAcclamation,
-          autoLentAcclamation: true,
-          sequence: rules.sequence,
-          autoSequence: true,
-          selectedSongs: initialSongs,
-        }));
+        if (saved) {
+          setCustomSongImages(saved.customSongImages ?? {});
+          setConfig((prev) => ({
+            ...prev,
+            date: initialDate,
+            includeGloria: saved.includeGloria,
+            autoGloria: saved.autoGloria,
+            isLentAcclamation: saved.isLentAcclamation,
+            autoLentAcclamation: saved.autoLentAcclamation,
+            sequence: saved.sequence,
+            autoSequence: saved.autoSequence,
+            creed: saved.creed,
+            selectedSongs: saved.selectedSongs,
+            signOfCrossSongNo: saved.signOfCrossSongNo,
+            jejuJuboDateOverride: saved.jejuJuboDateOverride ?? null,
+            psalmOverride: saved.psalmOverride ?? null,
+            acclamationOverride: saved.acclamationOverride ?? null,
+            hiddenSlideIds: saved.hiddenSlideIds ?? [],
+          }));
+        } else {
+          const initialSongs = pickDefaultSongsForDay(day, catalogRes.songs, archiveRes);
+          setConfig((prev) => ({
+            ...prev,
+            date: initialDate,
+            includeGloria: rules.includeGloria,
+            autoGloria: true,
+            isLentAcclamation: rules.isLentAcclamation,
+            autoLentAcclamation: true,
+            sequence: rules.sequence,
+            autoSequence: true,
+            selectedSongs: initialSongs,
+          }));
+        }
       } catch (err) {
         if (!cancelled) {
           setLoadError(err instanceof Error ? err.message : '데이터 로드 오류');
@@ -279,6 +321,8 @@ export const App: React.FC = () => {
       creed: config.creed,
       creedDefaultMigratedV2: true,
       includeEndingNotice: config.includeEndingNotice,
+      insertBlankBetweenContents: config.insertBlankBetweenContents,
+      blankSlideColor: config.blankSlideColor,
       enabledPrayersBefore: config.enabledPrayersBefore,
       enabledPrayersAfter: config.enabledPrayersAfter,
       notice: config.notice,
@@ -293,6 +337,8 @@ export const App: React.FC = () => {
     config.useJejuJuboArt,
     config.creed,
     config.includeEndingNotice,
+    config.insertBlankBetweenContents,
+    config.blankSlideColor,
     config.enabledPrayersBefore,
     config.enabledPrayersAfter,
     config.notice,
@@ -546,11 +592,39 @@ export const App: React.FC = () => {
 
   const handleChangeDate = (newDate: string) => {
     const day = bundle?.days[newDate] ?? null;
+    const saved = savedPlans[newDate];
+
+    if (saved) {
+      setCustomSongImages(saved.customSongImages ?? {});
+      setConfig((prev) => ({
+        ...prev,
+        date: newDate,
+        includeGloria: saved.includeGloria,
+        autoGloria: saved.autoGloria,
+        isLentAcclamation: saved.isLentAcclamation,
+        autoLentAcclamation: saved.autoLentAcclamation,
+        sequence: saved.sequence,
+        autoSequence: saved.autoSequence,
+        creed: saved.creed,
+        selectedSongs: saved.selectedSongs,
+        signOfCrossSongNo: saved.signOfCrossSongNo,
+        jejuJuboDateOverride: saved.jejuJuboDateOverride ?? null,
+        psalmOverride: saved.psalmOverride ?? null,
+        acclamationOverride: saved.acclamationOverride ?? null,
+        hiddenSlideIds: saved.hiddenSlideIds ?? [],
+      }));
+      notify(
+        `저장해 둔 ${newDate}${day ? ` (${day.liturgicalTitle})` : ''} 성가 및 미사 설정을 불러왔습니다.`,
+      );
+      return;
+    }
+
     const rules = resolveLiturgicalRules(day);
     const nextSongs = catalog
       ? pickDefaultSongsForDay(day, catalog.songs, archive)
       : config.selectedSongs;
 
+    setCustomSongImages({});
     setConfig((prev) => ({
       ...prev,
       date: newDate,
@@ -564,10 +638,124 @@ export const App: React.FC = () => {
       jejuJuboDateOverride: null,
       psalmOverride: null,
       acclamationOverride: null,
+      hiddenSlideIds: [],
     }));
     if (day) {
       notify(`${day.liturgicalTitle} 전례 내용으로 자동 전환했습니다.`);
     }
+  };
+
+  const currentSavedPlan = savedPlans[config.date] ?? null;
+  const savedPlanDates = useMemo(
+    () => Object.keys(savedPlans).sort().reverse(),
+    [savedPlans],
+  );
+
+  const hasUnsavedChanges = useMemo(() => {
+    if (!currentSavedPlan) return true;
+    const sameSongs =
+      currentSavedPlan.selectedSongs.entrance === config.selectedSongs.entrance &&
+      currentSavedPlan.selectedSongs.offertory === config.selectedSongs.offertory &&
+      currentSavedPlan.selectedSongs.communion1 === config.selectedSongs.communion1 &&
+      currentSavedPlan.selectedSongs.communion2 === config.selectedSongs.communion2 &&
+      currentSavedPlan.selectedSongs.recessional === config.selectedSongs.recessional;
+    if (!sameSongs) return true;
+    if (currentSavedPlan.signOfCrossSongNo !== config.signOfCrossSongNo) return true;
+    if (currentSavedPlan.includeGloria !== config.includeGloria) return true;
+    if (currentSavedPlan.isLentAcclamation !== config.isLentAcclamation) return true;
+    if (currentSavedPlan.sequence !== config.sequence) return true;
+    if (currentSavedPlan.creed !== config.creed) return true;
+    if ((currentSavedPlan.jejuJuboDateOverride ?? null) !== (config.jejuJuboDateOverride ?? null)) {
+      return true;
+    }
+    if (
+      JSON.stringify(currentSavedPlan.hiddenSlideIds ?? []) !==
+      JSON.stringify(config.hiddenSlideIds ?? [])
+    ) {
+      return true;
+    }
+    if (
+      JSON.stringify(currentSavedPlan.psalmOverride ?? null) !==
+      JSON.stringify(config.psalmOverride ?? null)
+    ) {
+      return true;
+    }
+    if (
+      JSON.stringify(currentSavedPlan.acclamationOverride ?? null) !==
+      JSON.stringify(config.acclamationOverride ?? null)
+    ) {
+      return true;
+    }
+    if (
+      JSON.stringify(currentSavedPlan.customSongImages ?? {}) !==
+      JSON.stringify(customSongImages ?? {})
+    ) {
+      return true;
+    }
+    return false;
+  }, [config, currentSavedPlan, customSongImages]);
+
+  const handleSaveCurrentPlan = async () => {
+    const plan: SavedMassDatePlan = {
+      date: config.date,
+      selectedSongs: { ...config.selectedSongs },
+      customSongImages: { ...customSongImages },
+      signOfCrossSongNo: config.signOfCrossSongNo,
+      includeGloria: config.includeGloria,
+      autoGloria: config.autoGloria,
+      isLentAcclamation: config.isLentAcclamation,
+      autoLentAcclamation: config.autoLentAcclamation,
+      sequence: config.sequence,
+      autoSequence: config.autoSequence,
+      creed: config.creed,
+      psalmOverride: config.psalmOverride ?? null,
+      acclamationOverride: config.acclamationOverride ?? null,
+      jejuJuboDateOverride: config.jejuJuboDateOverride ?? null,
+      hiddenSlideIds: [...config.hiddenSlideIds],
+      savedAt: Date.now(),
+    };
+    const nextPlans = { ...savedPlans, [config.date]: plan };
+    try {
+      await saveAllMassPlans(nextPlans);
+      setSavedPlans(nextPlans);
+      notify(`${config.date} 성가 선곡 및 미사 설정을 저장했습니다. (나갔다 들어와도 유지됩니다)`);
+    } catch {
+      notify('저장에 실패했습니다. 브라우저 저장 공간 권한을 확인해 주세요.');
+    }
+  };
+
+  const handleResetSavedPlan = async () => {
+    const nextPlans = { ...savedPlans };
+    delete nextPlans[config.date];
+    try {
+      await saveAllMassPlans(nextPlans);
+    } catch {
+      // ignore storage errors on delete
+    }
+    setSavedPlans(nextPlans);
+
+    const day = bundle?.days[config.date] ?? null;
+    const rules = resolveLiturgicalRules(day);
+    const nextSongs = catalog
+      ? pickDefaultSongsForDay(day, catalog.songs, archive)
+      : config.selectedSongs;
+
+    setCustomSongImages({});
+    setConfig((prev) => ({
+      ...prev,
+      includeGloria: rules.includeGloria,
+      autoGloria: true,
+      isLentAcclamation: rules.isLentAcclamation,
+      autoLentAcclamation: true,
+      sequence: rules.sequence,
+      autoSequence: true,
+      selectedSongs: nextSongs,
+      jejuJuboDateOverride: null,
+      psalmOverride: null,
+      acclamationOverride: null,
+      hiddenSlideIds: [],
+    }));
+    notify(`${config.date} 저장본을 초기화하고 추천곡으로 되돌렸습니다.`);
   };
 
   const handleUpdateConfig = (patch: Partial<MassConfigState>) => {
@@ -911,6 +1099,22 @@ export const App: React.FC = () => {
 
         <div className="topbar-actions">
           <button
+            className={`btn btn-sm ${currentSavedPlan && !hasUnsavedChanges ? '' : 'btn-dark'}`}
+            onClick={handleSaveCurrentPlan}
+            title="현재 날짜의 성가 선곡 및 미사 설정을 브라우저에 저장"
+          >
+            {currentSavedPlan && !hasUnsavedChanges ? (
+              <>
+                <Check size={14} /> 저장됨
+              </>
+            ) : (
+              <>
+                <Save size={14} /> 저장
+              </>
+            )}
+          </button>
+
+          <button
             className="btn btn-sm"
             onClick={openAddCustomSlideModal}
             title="텍스트·이미지·악보 슬라이드를 임의로 추가"
@@ -1021,6 +1225,7 @@ export const App: React.FC = () => {
                 config={config}
                 psalm={psalm}
                 acclamation={acclamation}
+                savedPlanDates={savedPlanDates}
                 onChangeDate={handleChangeDate}
                 onUpdateConfig={handleUpdateConfig}
               />
@@ -1039,6 +1244,10 @@ export const App: React.FC = () => {
                 pdfInfo={pdfInfo}
                 customSongImages={customSongImages}
                 splitScoreCache={splitScoreCache}
+                savedAt={currentSavedPlan?.savedAt ?? null}
+                hasUnsavedChanges={hasUnsavedChanges}
+                onSaveCurrentPlan={handleSaveCurrentPlan}
+                onResetSavedPlan={handleResetSavedPlan}
                 onSelectPdfFile={handleSelectPdfFile}
                 onUpdateConfig={handleUpdateConfig}
                 onUploadCustomSongImage={handleUploadCustomSongImage}
@@ -1254,7 +1463,14 @@ export const App: React.FC = () => {
       <CustomSlideModal
         open={customModalOpen}
         editingSlide={editingCustomSlide}
-        defaultPlacement={currentSlide ? `after:${currentSlide.id}` : 'end'}
+        defaultPlacement={(() => {
+          if (!currentSlide) return 'end';
+          if (currentSlide.kind !== 'blank') return `after:${currentSlide.id}`;
+          for (let i = selectedIndex - 1; i >= 0; i--) {
+            if (allSlides[i].kind !== 'blank') return `after:${allSlides[i].id}`;
+          }
+          return 'start';
+        })()}
         allSlides={allSlides}
         customSlides={customSlides}
         theme={config.theme}

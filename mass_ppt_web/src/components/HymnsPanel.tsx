@@ -3,6 +3,8 @@ import {
   CheckCircle2,
   FileText,
   ImagePlus,
+  RotateCcw,
+  Save,
   Scissors,
   Search,
   Sparkles,
@@ -32,6 +34,10 @@ interface HymnsPanelProps {
   pdfInfo: { loaded: boolean; fileName: string | null; numPages: number };
   customSongImages: Record<string, string>;
   splitScoreCache: Record<string, SplitScoreCacheEntry>;
+  savedAt: number | null;
+  hasUnsavedChanges: boolean;
+  onSaveCurrentPlan: () => void;
+  onResetSavedPlan: () => void;
   onSelectPdfFile: (file: File) => void;
   onUpdateConfig: (patch: Partial<MassConfigState>) => void;
   onUploadCustomSongImage: (slotKey: HymnSlotKey, file: File) => void;
@@ -63,6 +69,10 @@ export const HymnsPanel: React.FC<HymnsPanelProps> = ({
   pdfInfo,
   customSongImages,
   splitScoreCache,
+  savedAt,
+  hasUnsavedChanges,
+  onSaveCurrentPlan,
+  onResetSavedPlan,
   onSelectPdfFile,
   onUpdateConfig,
   onUploadCustomSongImage,
@@ -283,10 +293,62 @@ export const HymnsPanel: React.FC<HymnsPanelProps> = ({
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <Sparkles size={14} /> 주일 미사 성가 선곡
           </span>
-          <button className="btn btn-sm" onClick={handleAutoRecommendAll}>
-            <Wand2 size={12} /> 추천곡 자동 채우기
-          </button>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <button className="btn btn-sm" onClick={handleAutoRecommendAll}>
+              <Wand2 size={12} /> 추천곡
+            </button>
+            <button
+              className={`btn btn-sm ${hasUnsavedChanges || !savedAt ? 'btn-primary' : ''}`}
+              onClick={onSaveCurrentPlan}
+              title="이 날짜의 성가 선곡과 설정을 브라우저에 저장"
+            >
+              <Save size={12} /> {savedAt && !hasUnsavedChanges ? '저장됨' : '저장'}
+            </button>
+          </div>
         </div>
+
+        {savedAt ? (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 6,
+              padding: '6px 9px',
+              borderRadius: 8,
+              background: hasUnsavedChanges ? '#fef9ec' : '#edf7f0',
+              border: `1px solid ${hasUnsavedChanges ? '#ecd59a' : '#c4e3ce'}`,
+              fontSize: 11,
+              color: hasUnsavedChanges ? '#8a5a0e' : '#225937',
+            }}
+          >
+            <span>
+              {hasUnsavedChanges
+                ? '변경 사항이 있습니다. [저장] 버튼을 누르면 유지됩니다.'
+                : `✓ ${config.date} 선곡이 저장됨 (나갔다 들어와도 유지)`}
+            </span>
+            <button
+              className="btn btn-sm"
+              style={{ padding: '2px 7px', fontSize: 10.5 }}
+              onClick={onResetSavedPlan}
+              title="저장된 선곡을 삭제하고 자동 추천곡으로 되돌림"
+            >
+              <RotateCcw size={11} /> 초기화
+            </button>
+          </div>
+        ) : (
+          <div
+            style={{
+              fontSize: 11,
+              color: 'var(--text-subtle)',
+              background: 'var(--surface-soft)',
+              padding: '6px 9px',
+              borderRadius: 8,
+            }}
+          >
+            성가를 고른 뒤 <strong>[저장]</strong> 버튼을 누르면 나갔다 들어와도 이 날짜의 선곡이 그대로 유지됩니다.
+          </div>
+        )}
 
         {SLOTS.map(({ key, label, optional }) => {
           const selectedNo = config.selectedSongs[key];
