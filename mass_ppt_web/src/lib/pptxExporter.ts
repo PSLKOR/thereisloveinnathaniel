@@ -68,6 +68,13 @@ export async function exportDeckToPptx(
 
   for (const slide of slides) {
     const s = pptx.addSlide();
+
+    // ==================== 0. 완전 공백 페이지 ====================
+    if (slide.kind === 'blank') {
+      s.background = { color: slide.blankColor === 'white' ? 'FFFFFF' : '000000' };
+      continue;
+    }
+
     s.background = { color: slide.kind === 'score' ? 'FFFFFF' : bgHex };
 
     // ==================== 1. 악보 슬라이드 ====================

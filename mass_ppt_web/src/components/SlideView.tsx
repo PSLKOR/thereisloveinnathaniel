@@ -9,6 +9,22 @@ interface SlideViewProps {
 export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
   const isDark = theme === 'dark';
 
+  // 0. 완전 공백 페이지 (아무것도 띄워지지 않는 전환 슬라이드)
+  if (slide.kind === 'blank') {
+    const bg = slide.blankColor === 'white' ? '#ffffff' : '#000000';
+    return (
+      <div className="slide-root">
+        <div
+          className="slide-canvas"
+          style={{
+            background: bg,
+            padding: 0,
+          }}
+        />
+      </div>
+    );
+  }
+
   // 1. 악보 슬라이드
   if (slide.kind === 'score') {
     return (

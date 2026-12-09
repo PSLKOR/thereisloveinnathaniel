@@ -415,6 +415,7 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
             ? `${preset.name} (${idx + 1}/${preset.slides.length})`
             : preset.name,
         kind: 'prayer',
+        contentGroup: `prayer-before:${preset.id}`,
         headerBadge: s.title,
         title: s.title,
         subtitle: s.subtitle,
@@ -635,6 +636,7 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
             ? `${preset.name} (${idx + 1}/${preset.slides.length})`
             : preset.name,
         kind: 'prayer',
+        contentGroup: `prayer-after:${preset.id}`,
         headerBadge: s.title,
         title: s.title,
         subtitle: s.subtitle,
@@ -652,12 +654,59 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
     slides.push(buildNoticeSlide('notice-after', 'concluding', '마침 예식', config));
   }
 
-  const finalSlides =
+  const withCustom =
     inputs.customSlides && inputs.customSlides.length > 0
       ? insertCustomSlides(slides, inputs.customSlides)
       : slides;
 
+  const finalSlides = config.insertBlankBetweenContents
+    ? insertBlankSeparatorSlides(withCustom, config.blankSlideColor)
+    : withCustom;
+
   return { slides: finalSlides, psalm, acclamation };
+}
+
+function getSlideContentGroup(slide: SlideModel): string {
+  if (slide.contentGroup) return slide.contentGroup;
+  if (slide.slotKey) return `hymn:${slide.slotKey}`;
+  if (slide.assetKey) return `ordinary:${slide.assetKey}`;
+  if (slide.kind === 'psalm') return 'psalm';
+  if (slide.kind === 'sequence') return 'sequence';
+  if (slide.kind === 'acclamation') return 'acclamation';
+  if (slide.kind === 'creed') return 'creed';
+  return slide.id;
+}
+
+function insertBlankSeparatorSlides(
+  slides: SlideModel[],
+  blankColor: 'black' | 'white',
+): SlideModel[] {
+  if (slides.length <= 1) return slides;
+  const out: SlideModel[] = [];
+
+  for (let i = 0; i < slides.length; i++) {
+    const cur = slides[i];
+    out.push(cur);
+    if (i < slides.length - 1) {
+      const next = slides[i + 1];
+      if (cur.kind !== 'blank' && next.kind !== 'blank') {
+        const curGroup = getSlideContentGroup(cur);
+        const nextGroup = getSlideContentGroup(next);
+        if (curGroup !== nextGroup) {
+          out.push({
+            id: `blank-after-${cur.id}`,
+            section: cur.section,
+            sectionLabel: cur.sectionLabel,
+            label: '공백 페이지',
+            kind: 'blank',
+            blankColor,
+            contentGroup: `blank:${cur.id}`,
+          });
+        }
+      }
+    }
+  }
+  return out;
 }
 
 export const SECTION_LABELS: Record<MassSectionKey, string> = {
@@ -674,6 +723,7 @@ export function customItemToSlideModel(
 ): SlideModel {
   const section = sectionOverride?.section ?? item.section;
   const sectionLabel = sectionOverride?.sectionLabel ?? item.sectionLabel;
+  const contentGroup = `custom:${item.groupId ?? item.id}`;
 
   if (item.mode === 'image_full') {
     return {
@@ -682,6 +732,7 @@ export function customItemToSlideModel(
       sectionLabel,
       label: item.label || item.title || '임의 이미지 슬라이드',
       kind: 'image_full',
+      contentGroup,
       headerBadge: item.title || '임의 추가 슬라이드',
       title: item.title || item.label || '임의 추가 슬라이드',
       subtitle: item.subtitle,
@@ -697,6 +748,7 @@ export function customItemToSlideModel(
       sectionLabel,
       label: item.label || item.title || '임의 악보·문서 슬라이드',
       kind: 'score',
+      contentGroup,
       headerBadge: item.subtitle || '임의 추가 악보',
       title: item.title || item.label,
       songTitle: item.title || item.label || '임의 추가 슬라이드',
@@ -711,6 +763,7 @@ export function customItemToSlideModel(
     sectionLabel,
     label: item.label || item.title || '임의 텍스트 슬라이드',
     kind: 'prayer',
+    contentGroup,
     headerBadge: item.title || '안내',
     title: item.title || item.label || '안내',
     subtitle: item.subtitle,
