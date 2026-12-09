@@ -33,8 +33,15 @@ import {
 } from './lib/liturgyEngine';
 import { pickDefaultSongsForDay } from './lib/hymnRecommender';
 import { DEFAULT_NOTICE_CONFIG, PRAYER_PRESETS } from './lib/prayersData';
-import { buildSlideDeck, DEFAULT_ORDINARY_PAGES } from './lib/slideDeckBuilder';
+import { buildSlideDeck, DEFAULT_ORDINARY_PAGES, type SplitScoreCacheEntry } from './lib/slideDeckBuilder';
 import { pdfExtractor } from './lib/pdfScoreExtractor';
+import {
+  extractJejuJuboArtworkFromFile,
+  loadJejuJuboManifest,
+  resolveJejuJuboForDate,
+  type JejuJuboManifest,
+} from './lib/jejuJubo';
+import { clearScoreSplitCache, splitScoreImage } from './lib/scoreSplitter';
 import {
   deleteStoredAsset,
   loadAllStoredAssets,
@@ -62,6 +69,8 @@ const DEFAULT_PREFS = {
   signOfCrossSongNo: 362,
   pdfPageOffset: 0,
   autoCropScores: true,
+  scoreLinesPerSlide: 3,
+  useJejuJuboArt: true,
   creed: 'apostles' as const,
   includeEndingNotice: true,
   enabledPrayersBefore: PRAYER_PRESETS.filter(
@@ -77,6 +86,13 @@ export const App: React.FC = () => {
   const [bundle, setBundle] = useState<DailyMassBundle | null>(null);
   const [catalog, setCatalog] = useState<NajunoCatalog | null>(null);
   const [archive, setArchive] = useState<ParishArchive | null>(null);
+  const [jejuJuboManifest, setJejuJuboManifest] = useState<JejuJuboManifest | null>(null);
+  const [customJejuJuboArt, setCustomJejuJuboArt] = useState<{
+    name: string;
+    dataUrl: string;
+    width: number;
+    height: number;
+  } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<LeftTab>('liturgy');
@@ -89,6 +105,7 @@ export const App: React.FC = () => {
   const [ordinaryAssets, setOrdinaryAssets] = useState<Record<string, StoredImageAsset>>({});
   const [customSongImages, setCustomSongImages] = useState<Record<string, string>>({});
   const [pdfPageCache, setPdfPageCache] = useState<Record<number, string>>({});
+  const [splitScoreCache, setSplitScoreCache] = useState<Record<string, SplitScoreCacheEntry>>({});
   const [vaultState, setVaultState] = useState<{
     checking: boolean;
     hasVault: boolean;
@@ -131,6 +148,9 @@ export const App: React.FC = () => {
     includeEndingNotice: savedPrefs.includeEndingNotice,
     pdfPageOffset: savedPrefs.pdfPageOffset,
     autoCropScores: savedPrefs.autoCropScores,
+    scoreLinesPerSlide: savedPrefs.scoreLinesPerSlide ?? 3,
+    useJejuJuboArt: savedPrefs.useJejuJuboArt ?? true,
+    jejuJuboDateOverride: null,
     psalmOverride: null,
     acclamationOverride: null,
     notice: savedPrefs.notice,
@@ -181,7 +201,7 @@ export const App: React.FC = () => {
     let cancelled = false;
     async function boot() {
       try {
-        const [bundleRes, catalogRes, archiveRes, assets] = await Promise.all([
+        const [bundleRes, catalogRes, archiveRes, assets, juboManifest] = await Promise.all([
           fetch('./data/daily_mass_bundle.json').then((r) => {
             if (!r.ok) throw new Error('매일미사 데이터를 불러올 수 없습니다.');
             return r.json() as Promise<DailyMassBundle>;
@@ -194,6 +214,7 @@ export const App: React.FC = () => {
             .then((r) => (r.ok ? (r.json() as Promise<ParishArchive>) : null))
             .catch(() => null),
           loadAllStoredAssets(),
+          loadJejuJuboManifest(),
         ]);
 
         if (cancelled) return;
@@ -201,6 +222,7 @@ export const App: React.FC = () => {
         setCatalog(catalogRes);
         setArchive(archiveRes);
         setOrdinaryAssets(assets);
+        setJejuJuboManifest(juboManifest);
 
         const initialDate = pickInitialDate(bundleRes);
         const day = bundleRes.days[initialDate] ?? null;
@@ -238,6 +260,8 @@ export const App: React.FC = () => {
       signOfCrossSongNo: config.signOfCrossSongNo,
       pdfPageOffset: config.pdfPageOffset,
       autoCropScores: config.autoCropScores,
+      scoreLinesPerSlide: config.scoreLinesPerSlide,
+      useJejuJuboArt: config.useJejuJuboArt,
       creed: config.creed,
       includeEndingNotice: config.includeEndingNotice,
       enabledPrayersBefore: config.enabledPrayersBefore,
@@ -250,6 +274,8 @@ export const App: React.FC = () => {
     config.signOfCrossSongNo,
     config.pdfPageOffset,
     config.autoCropScores,
+    config.scoreLinesPerSlide,
+    config.useJejuJuboArt,
     config.creed,
     config.includeEndingNotice,
     config.enabledPrayersBefore,
@@ -270,6 +296,19 @@ export const App: React.FC = () => {
     [bundle, config.date],
   );
 
+  // Resolve Jeju Diocese weekly bulletin (<가톨릭제주>) page-1 cover artwork for the selected Mass date
+  const resolvedJejuJubo = useMemo(
+    () => resolveJejuJuboForDate(jejuJuboManifest, config.date, config.jejuJuboDateOverride),
+    [jejuJuboManifest, config.date, config.jejuJuboDateOverride],
+  );
+
+  const activeJejuJuboArtUrl = customJejuJuboArt?.dataUrl ?? resolvedJejuJubo?.entry.imagePath ?? null;
+  const activeJejuJuboLabel = customJejuJuboArt
+    ? `제주교구 주보 1면 · ${customJejuJuboArt.name}`
+    : resolvedJejuJubo
+      ? `제주교구 주보 1면 · ${resolvedJejuJubo.entry.title}`
+      : null;
+
   // Sync dynamic liturgical theme colors on root element
   const colorMeta = LITURGICAL_COLORS[currentDay?.color ?? 'violet'];
   useEffect(() => {
@@ -280,18 +319,17 @@ export const App: React.FC = () => {
     root.style.setProperty('--liturgical-text', colorMeta.text);
   }, [colorMeta]);
 
-  // Extract needed pages whenever local PDF is connected or selected songs/offset change
-  const neededPdfPages = useMemo(() => {
+  // Hymn-only PDF pages (입·봉·성·파) — used for 3-line auto-splitting (Mass Ordinary is NEVER split)
+  const hymnPdfPages = useMemo(() => {
     const pages = new Set<number>();
-    const songNos = [
+    const hymnNos = [
       config.selectedSongs.entrance,
       config.selectedSongs.offertory,
       config.selectedSongs.communion1,
       config.selectedSongs.communion2,
       config.selectedSongs.recessional,
-      config.signOfCrossSongNo,
     ];
-    for (const no of songNos) {
+    for (const no of hymnNos) {
       if (!no) continue;
       const s = songMap.get(no);
       if (!s?.pdfPageStart) continue;
@@ -301,7 +339,23 @@ export const App: React.FC = () => {
         if (p >= 1) pages.add(p);
       }
     }
-    // Include built-in Mass Ordinary pages (신상옥 미사곡)
+    return [...pages].sort((a, b) => a - b);
+  }, [config.selectedSongs, config.pdfPageOffset, songMap]);
+
+  // Extract needed pages whenever local PDF is connected or selected songs/offset change
+  const neededPdfPages = useMemo(() => {
+    const pages = new Set<number>(hymnPdfPages);
+    if (config.signOfCrossSongNo) {
+      const s = songMap.get(config.signOfCrossSongNo);
+      if (s?.pdfPageStart) {
+        const start = s.pdfPageStart + config.pdfPageOffset;
+        const end = (s.pdfPageEnd ?? s.pdfPageStart) + config.pdfPageOffset;
+        for (let p = start; p <= end; p++) {
+          if (p >= 1) pages.add(p);
+        }
+      }
+    }
+    // Include built-in Mass Ordinary pages (fallback when not uploaded manually)
     for (const [key, pageList] of Object.entries(DEFAULT_ORDINARY_PAGES)) {
       if (!pageList) continue;
       if (key === 'gloria' && !config.includeGloria) continue;
@@ -313,7 +367,7 @@ export const App: React.FC = () => {
     }
     return [...pages].sort((a, b) => a - b);
   }, [
-    config.selectedSongs,
+    hymnPdfPages,
     config.signOfCrossSongNo,
     config.pdfPageOffset,
     config.includeGloria,
@@ -360,10 +414,90 @@ export const App: React.FC = () => {
     };
   }, [pdfInfo.loaded, vaultState.unlocked, neededPdfPages, config.autoCropScores]);
 
+  // Split ONLY 입·봉·성·파 hymn score pages into N-line slides (default 3 lines/staves per slide)
+  useEffect(() => {
+    if (config.scoreLinesPerSlide <= 0) {
+      setSplitScoreCache({});
+      return;
+    }
+
+    let cancelled = false;
+    const sourceTag = pdfInfo.loaded ? `pdf:${pdfInfo.fileName}:${config.autoCropScores}` : 'vault';
+
+    async function computeSplits() {
+      const nextEntries: Record<string, SplitScoreCacheEntry> = {};
+
+      // 1. Split selected hymn pages from vault or local PDF
+      await Promise.all(
+        hymnPdfPages.map(async (p) => {
+          const rawUrl = pdfPageCache[p];
+          if (!rawUrl) return;
+          try {
+            const res = await splitScoreImage(
+              rawUrl,
+              config.scoreLinesPerSlide,
+              `${sourceTag}:p:${p}`,
+            );
+            if (!cancelled) {
+              nextEntries[`p:${p}`] = {
+                chunks: res.chunks,
+                sliceMeta: res.sliceMeta,
+              };
+            }
+          } catch {
+            // Keep unsplit original on error
+          }
+        }),
+      );
+
+      // 2. Split custom-uploaded 입·봉·성·파 hymn images too
+      const customEntries = Object.entries(customSongImages);
+      await Promise.all(
+        customEntries.map(async ([slotKey, dataUrl]) => {
+          if (!dataUrl) return;
+          try {
+            const res = await splitScoreImage(
+              dataUrl,
+              config.scoreLinesPerSlide,
+              `custom:${slotKey}:${dataUrl.length}:${dataUrl.slice(-24)}`,
+            );
+            if (!cancelled) {
+              nextEntries[`custom:${slotKey}`] = {
+                chunks: res.chunks,
+                sliceMeta: res.sliceMeta,
+              };
+            }
+          } catch {
+            // Keep unsplit original on error
+          }
+        }),
+      );
+
+      if (!cancelled) {
+        setSplitScoreCache(nextEntries);
+      }
+    }
+
+    computeSplits();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    hymnPdfPages,
+    pdfPageCache,
+    customSongImages,
+    config.scoreLinesPerSlide,
+    config.autoCropScores,
+    pdfInfo.loaded,
+    pdfInfo.fileName,
+  ]);
+
   const handleUnlockVault = async (password: string, rememberDevice: boolean) => {
     const ok = await scoreVault.unlockWithPassword(password, rememberDevice);
     if (ok) {
+      clearScoreSplitCache();
       setPdfPageCache({});
+      setSplitScoreCache({});
       setVaultState((prev) => ({ ...prev, unlocked: true }));
       notify('인증 완료 · 암호화된 전곡 악보 보관함이 열렸습니다.');
     }
@@ -372,14 +506,18 @@ export const App: React.FC = () => {
 
   const handleLockVault = () => {
     scoreVault.lock();
+    clearScoreSplitCache();
     setPdfPageCache({});
+    setSplitScoreCache({});
     setVaultState((prev) => ({ ...prev, unlocked: false }));
   };
 
   const handleSelectPdfFile = async (file: File) => {
     try {
       const info = await pdfExtractor.loadFile(file);
+      clearScoreSplitCache();
       setPdfPageCache({});
+      setSplitScoreCache({});
       setPdfInfo({
         loaded: true,
         fileName: info.fileName,
@@ -408,6 +546,7 @@ export const App: React.FC = () => {
       sequence: rules.sequence,
       autoSequence: true,
       selectedSongs: nextSongs,
+      jejuJuboDateOverride: null,
       psalmOverride: null,
       acclamationOverride: null,
     }));
@@ -418,6 +557,27 @@ export const App: React.FC = () => {
 
   const handleUpdateConfig = (patch: Partial<MassConfigState>) => {
     setConfig((prev) => ({ ...prev, ...patch }));
+  };
+
+  const handleUploadJejuJuboFile = async (file: File) => {
+    try {
+      const cropped = await extractJejuJuboArtworkFromFile(file);
+      setCustomJejuJuboArt({
+        name: file.name,
+        dataUrl: cropped.dataUrl,
+        width: cropped.width,
+        height: cropped.height,
+      });
+      setConfig((prev) => ({ ...prev, useJejuJuboArt: true }));
+      notify('제주교구 주보 1면 그림을 자동 크롭하여 성화 자리에 적용했습니다.');
+    } catch {
+      notify('주보 파일(PNG/JPG/PDF)에서 그림을 추출하지 못했습니다.');
+    }
+  };
+
+  const handleClearCustomJejuJubo = () => {
+    setCustomJejuJuboArt(null);
+    notify('자동 연동된 제주교구 주보 1면 그림으로 복원했습니다.');
   };
 
   const handleUploadCustomSongImage = async (slotKey: HymnSlotKey, file: File) => {
@@ -484,10 +644,23 @@ export const App: React.FC = () => {
         config,
         songMap,
         pdfPageCache,
+        splitScoreCache,
         customSongImages,
         ordinaryAssets,
+        jejuJuboArtUrl: activeJejuJuboArtUrl,
+        jejuJuboLabel: activeJejuJuboLabel,
       }),
-    [currentDay, config, songMap, pdfPageCache, customSongImages, ordinaryAssets],
+    [
+      currentDay,
+      config,
+      songMap,
+      pdfPageCache,
+      splitScoreCache,
+      customSongImages,
+      ordinaryAssets,
+      activeJejuJuboArtUrl,
+      activeJejuJuboLabel,
+    ],
   );
 
   const activeSlides = useMemo(
@@ -784,6 +957,7 @@ export const App: React.FC = () => {
                 }}
                 pdfInfo={pdfInfo}
                 customSongImages={customSongImages}
+                splitScoreCache={splitScoreCache}
                 onSelectPdfFile={handleSelectPdfFile}
                 onUpdateConfig={handleUpdateConfig}
                 onUploadCustomSongImage={handleUploadCustomSongImage}
@@ -794,6 +968,19 @@ export const App: React.FC = () => {
               <AssetsPanel
                 ordinaryAssets={ordinaryAssets}
                 ordinaryComposer={config.ordinaryComposer}
+                useJejuJuboArt={config.useJejuJuboArt}
+                jejuJuboDateOverride={config.jejuJuboDateOverride}
+                jejuJuboManifest={jejuJuboManifest}
+                resolvedJejuJubo={resolvedJejuJubo}
+                customJejuJuboArt={customJejuJuboArt}
+                onToggleJejuJuboArt={(enabled) =>
+                  handleUpdateConfig({ useJejuJuboArt: enabled })
+                }
+                onChangeJejuJuboOverride={(dateOverride) =>
+                  handleUpdateConfig({ jejuJuboDateOverride: dateOverride })
+                }
+                onUploadJejuJuboFile={handleUploadJejuJuboFile}
+                onClearCustomJejuJubo={handleClearCustomJejuJubo}
                 onChangeComposer={(c) => handleUpdateConfig({ ordinaryComposer: c })}
                 onUploadAsset={handleUploadAsset}
                 onAssignExtractedImage={handleAssignExtractedImage}

@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   FileText,
   ImagePlus,
+  Scissors,
   Search,
   Sparkles,
   Trash2,
@@ -19,6 +20,7 @@ import {
   pickDefaultSongsForDay,
   recommendHymnsForSlot,
 } from '../lib/hymnRecommender';
+import type { SplitScoreCacheEntry } from '../lib/slideDeckBuilder';
 
 interface HymnsPanelProps {
   day: DailyMassDay | null;
@@ -29,6 +31,7 @@ interface HymnsPanelProps {
   vaultInfo: { unlocked: boolean; totalPages: number };
   pdfInfo: { loaded: boolean; fileName: string | null; numPages: number };
   customSongImages: Record<string, string>;
+  splitScoreCache: Record<string, SplitScoreCacheEntry>;
   onSelectPdfFile: (file: File) => void;
   onUpdateConfig: (patch: Partial<MassConfigState>) => void;
   onUploadCustomSongImage: (slotKey: HymnSlotKey, file: File) => void;
@@ -43,6 +46,13 @@ const SLOTS: Array<{ key: HymnSlotKey; label: string; optional?: boolean }> = [
   { key: 'recessional', label: '파견성가' },
 ];
 
+const SPLIT_OPTIONS: Array<{ value: number; label: string }> = [
+  { value: 3, label: '3줄씩 (추천)' },
+  { value: 2, label: '2줄씩' },
+  { value: 4, label: '4줄씩' },
+  { value: 0, label: '분할 안 함' },
+];
+
 export const HymnsPanel: React.FC<HymnsPanelProps> = ({
   day,
   songs,
@@ -52,6 +62,7 @@ export const HymnsPanel: React.FC<HymnsPanelProps> = ({
   vaultInfo,
   pdfInfo,
   customSongImages,
+  splitScoreCache,
   onSelectPdfFile,
   onUpdateConfig,
   onUploadCustomSongImage,
@@ -210,6 +221,60 @@ export const HymnsPanel: React.FC<HymnsPanelProps> = ({
             </button>
           </div>
         </div>
+
+        {/* 입·봉·성·파 악보 3줄씩 자동 분할 옵션 */}
+        <div
+          style={{
+            borderTop: '1px solid var(--border)',
+            paddingTop: 10,
+            marginTop: 2,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 6,
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 6,
+            }}
+          >
+            <span
+              style={{
+                fontSize: 12,
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+              }}
+            >
+              <Scissors size={13} /> 입·봉·성·파 악보 자동 분할
+            </span>
+            <span className="badge badge-accent">
+              {config.scoreLinesPerSlide > 0
+                ? `${config.scoreLinesPerSlide}줄씩 분할`
+                : '쪽 전체'}
+            </span>
+          </div>
+
+          <div className="chip-row">
+            {SPLIT_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                className={`chip ${config.scoreLinesPerSlide === opt.value ? 'active' : ''}`}
+                onClick={() => onUpdateConfig({ scoreLinesPerSlide: opt.value })}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ fontSize: 11, color: 'var(--text-subtle)', lineHeight: 1.45 }}>
+            입당·봉헌·성체·파견 성가만 오선지 기준으로 자동 분할합니다. 미사곡(통상문)은 [미사곡·성화] 탭에서 업로드한 원본 그대로 표시됩니다.
+          </div>
+        </div>
       </div>
 
       {/* 2. 성가 4곡 자동 추천 + 수동 선곡 */}
@@ -229,6 +294,20 @@ export const HymnsPanel: React.FC<HymnsPanelProps> = ({
           const hasCustomImg = Boolean(customSongImages[key]);
           const recs = recommendationsBySlot[key];
           const isSearching = searchSlot === key;
+
+          // Compute split slide count for this 입·봉·성·파 slot
+          let splitSlideCount = 0;
+          if (config.scoreLinesPerSlide > 0) {
+            if (hasCustomImg) {
+              splitSlideCount = splitScoreCache[`custom:${key}`]?.chunks.length ?? 0;
+            } else if (selectedSong?.pdfPageStart) {
+              const start = selectedSong.pdfPageStart + config.pdfPageOffset;
+              const end = (selectedSong.pdfPageEnd ?? selectedSong.pdfPageStart) + config.pdfPageOffset;
+              for (let p = start; p <= end; p++) {
+                splitSlideCount += splitScoreCache[`p:${p}`]?.chunks.length ?? 0;
+              }
+            }
+          }
 
           return (
             <div
@@ -317,18 +396,29 @@ export const HymnsPanel: React.FC<HymnsPanelProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
+                    gap: 6,
                   }}
                 >
-                  <span>
-                    PDF{' '}
-                    {selectedSong.pdfPageStart
-                      ? `${selectedSong.pdfPageStart + config.pdfPageOffset}${
-                          selectedSong.pdfPageEnd &&
-                          selectedSong.pdfPageEnd > selectedSong.pdfPageStart
-                            ? `~${selectedSong.pdfPageEnd + config.pdfPageOffset}`
-                            : ''
-                        }쪽`
-                      : '쪽 정보 없음'}
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <span>
+                      PDF{' '}
+                      {selectedSong.pdfPageStart
+                        ? `${selectedSong.pdfPageStart + config.pdfPageOffset}${
+                            selectedSong.pdfPageEnd &&
+                            selectedSong.pdfPageEnd > selectedSong.pdfPageStart
+                              ? `~${selectedSong.pdfPageEnd + config.pdfPageOffset}`
+                              : ''
+                          }쪽`
+                        : '쪽 정보 없음'}
+                    </span>
+                    {splitSlideCount > 1 && (
+                      <span
+                        className="badge badge-ok"
+                        style={{ fontSize: 10, padding: '1px 6px' }}
+                      >
+                        {config.scoreLinesPerSlide}줄 분할 · {splitSlideCount}장
+                      </span>
+                    )}
                   </span>
                   {hasCustomImg && (
                     <button

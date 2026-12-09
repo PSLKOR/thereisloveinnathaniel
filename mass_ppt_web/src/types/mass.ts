@@ -238,6 +238,9 @@ export interface MassConfigState {
   includeEndingNotice: boolean;
   pdfPageOffset: number;
   autoCropScores: boolean;
+  scoreLinesPerSlide: number; // 0 = no split, 3 = default 3 staves per slide (입·봉·성·파 only)
+  useJejuJuboArt: boolean;
+  jejuJuboDateOverride: string | null;
   psalmOverride?: ParsedPsalm | null;
   acclamationOverride?: ParsedAcclamation | null;
   notice: NoticeConfig;

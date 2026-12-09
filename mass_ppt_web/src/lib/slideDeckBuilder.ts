@@ -20,13 +20,21 @@ import {
   parseResponsorialPsalm,
 } from './liturgyEngine';
 
+export interface SplitScoreCacheEntry {
+  chunks: string[];
+  sliceMeta: Array<{ systemStart: number; systemEnd: number }>;
+}
+
 export interface DeckBuildInputs {
   day: DailyMassDay | null;
   config: MassConfigState;
   songMap: Map<number, SongEntry>;
   pdfPageCache: Record<number, string>; // 1-based PDF page -> dataURL
+  splitScoreCache: Record<string, SplitScoreCacheEntry>; // 'p:123' or 'custom:entrance' -> split chunks
   customSongImages: Record<string, string>; // slotKey -> dataURL
   ordinaryAssets: Record<string, StoredImageAsset>; // OrdinaryAssetKey -> StoredImageAsset
+  jejuJuboArtUrl?: string | null; // Resolved Jeju Diocese weekly bulletin page-1 artwork URL/dataURL
+  jejuJuboLabel?: string | null;
 }
 
 export const ORDINARY_ASSET_META: Record<
@@ -36,22 +44,22 @@ export const ORDINARY_ASSET_META: Record<
   cover_art: {
     label: '미사 시작 대기 성화',
     section: '시작 예식',
-    hint: '입당 전 띄워놓는 성화/표지 이미지',
+    hint: '기본: 제주교구 주보 1면 그림 (직접 업로드 시 덮어쓰기)',
   },
   sign_of_cross: {
     label: '성호송 악보 (362 삼위일체 등)',
     section: '시작 예식',
-    hint: 'PDF 연동 시 362번 악보를 자동 추출합니다',
+    hint: 'PDF 연동 시 362번 악보를 자동 추출합니다 (직접 업로드 가능)',
   },
   kyrie: {
     label: '자비송 악보',
     section: '시작 예식',
-    hint: '신상옥 1번 등 본당 사용 미사곡 악보',
+    hint: '본당 사용 미사곡 악보 직접 업로드 (3줄 분할 미적용)',
   },
   gloria: {
     label: '대영광송 악보',
     section: '시작 예식',
-    hint: '신상옥 2번 (대림·사순 시 자동 생략)',
+    hint: '본당 사용 미사곡 악보 직접 업로드 (대림·사순 자동 생략)',
   },
   alleluia_strip: {
     label: '알렐루야 악보 띠',
@@ -61,47 +69,47 @@ export const ORDINARY_ASSET_META: Record<
   gospel_art: {
     label: '복음·강론 대기 성화',
     section: '말씀 전례',
-    hint: '복음 낭독 및 강론 중 띄워놓는 성화 이미지',
+    hint: '기본: 제주교구 주보 1면 그림 (직접 업로드 시 덮어쓰기)',
   },
   intercession: {
     label: '보편 지향 기도 응답 악보',
     section: '말씀 전례',
-    hint: '신상옥 4번 (주님 저희의 기도를 들어주소서)',
+    hint: '본당 사용 미사곡 악보 직접 업로드',
   },
   sanctus: {
     label: '거룩하시도다 악보',
     section: '성찬 전례',
-    hint: '신상옥 5번',
+    hint: '본당 사용 미사곡 악보 직접 업로드',
   },
   memorial_acclamation: {
     label: '신앙의 신비여 악보',
     section: '성찬 전례',
-    hint: '신상옥 6번',
+    hint: '본당 사용 미사곡 악보 직접 업로드',
   },
   doxology_amen: {
     label: '마침 영광송 · 아멘 악보',
     section: '성찬 전례',
-    hint: '그레고리오 성가 또는 신상옥 7번',
+    hint: '본당 사용 미사곡 악보 직접 업로드',
   },
   lords_prayer: {
     label: '주님의 기도 악보',
     section: '성찬 전례',
-    hint: '신상옥 8번',
+    hint: '본당 사용 미사곡 악보 직접 업로드',
   },
   deliver_us: {
     label: '주님께 나라와 권능과 악보',
     section: '성찬 전례',
-    hint: '신상옥 9번',
+    hint: '본당 사용 미사곡 악보 직접 업로드',
   },
   agnus_dei: {
     label: '하느님의 어린양 악보',
     section: '성찬 전례',
-    hint: '신상옥 10번',
+    hint: '본당 사용 미사곡 악보 직접 업로드',
   },
   communion_art: {
     label: '영성체 후 묵상 성화',
     section: '성찬 전례',
-    hint: '영성체 후 기도·묵상 성화 (성모님 성화 등)',
+    hint: '기본: 제주교구 주보 1면 그림 (직접 업로드 시 덮어쓰기)',
   },
 };
 
@@ -152,51 +160,83 @@ function buildSongSlides(
   const song = inputs.songMap.get(songNo);
   const customImg = inputs.customSongImages[slotKey];
   const offset = inputs.config.pdfPageOffset;
+  const splitEnabled = inputs.config.scoreLinesPerSlide > 0;
 
   if (customImg) {
-    return [
-      {
-        id: `hymn-${slotKey}-custom`,
-        section: meta.section,
-        sectionLabel: meta.sectionLabel,
-        label: `${meta.label} · ${songNo} ${song?.title ?? ''}`.trim(),
-        kind: 'score',
-        headerBadge: meta.label,
-        songNo,
-        songTitle: song?.title ?? `${songNo}번 성가`,
-        slotKey,
-        imageUrl: customImg,
-      },
-    ];
+    const split = splitEnabled ? inputs.splitScoreCache[`custom:${slotKey}`] : undefined;
+    const chunks = split && split.chunks.length > 0 ? split.chunks : [customImg];
+    return chunks.map((chunkUrl, idx) => ({
+      id:
+        chunks.length > 1
+          ? `hymn-${slotKey}-custom-s${idx + 1}`
+          : `hymn-${slotKey}-custom`,
+      section: meta.section,
+      sectionLabel: meta.sectionLabel,
+      label:
+        chunks.length > 1
+          ? `${meta.label} · ${songNo} ${song?.title ?? ''} (${idx + 1}/${chunks.length})`.trim()
+          : `${meta.label} · ${songNo} ${song?.title ?? ''}`.trim(),
+      kind: 'score',
+      headerBadge: meta.label,
+      songNo,
+      songTitle: song?.title ?? `${songNo}번 성가`,
+      slotKey,
+      imageUrl: chunkUrl,
+    }));
   }
 
   const start = song?.pdfPageStart ? song.pdfPageStart + offset : undefined;
   const end = song?.pdfPageEnd ? song.pdfPageEnd + offset : start;
 
   if (start && end && end >= start) {
-    const slides: SlideModel[] = [];
-    const totalPages = end - start + 1;
+    const items: Array<{
+      pdfPage: number;
+      chunkIdx: number;
+      isSplitChunk: boolean;
+      imageUrl?: string;
+    }> = [];
+
     for (let p = start; p <= end; p++) {
-      const idx = p - start + 1;
-      slides.push({
-        id: `hymn-${slotKey}-p${p}`,
-        section: meta.section,
-        sectionLabel: meta.sectionLabel,
-        label:
-          totalPages > 1
-            ? `${meta.label} · ${songNo} ${song?.title ?? ''} (${idx}/${totalPages})`
-            : `${meta.label} · ${songNo} ${song?.title ?? ''}`,
-        kind: 'score',
-        headerBadge: meta.label,
-        songNo,
-        songTitle: song?.title ?? `${songNo}번 성가`,
-        subtitle: song?.semanticSummary,
-        pdfPage: p,
-        slotKey,
-        imageUrl: inputs.pdfPageCache[p],
-      });
+      const split = splitEnabled ? inputs.splitScoreCache[`p:${p}`] : undefined;
+      if (split && split.chunks.length > 1) {
+        split.chunks.forEach((chunkUrl, chunkIdx) => {
+          items.push({
+            pdfPage: p,
+            chunkIdx,
+            isSplitChunk: true,
+            imageUrl: chunkUrl,
+          });
+        });
+      } else {
+        items.push({
+          pdfPage: p,
+          chunkIdx: 0,
+          isSplitChunk: false,
+          imageUrl: split?.chunks[0] ?? inputs.pdfPageCache[p],
+        });
+      }
     }
-    return slides;
+
+    const totalSlides = items.length;
+    return items.map((item, idx) => ({
+      id: item.isSplitChunk
+        ? `hymn-${slotKey}-p${item.pdfPage}-s${item.chunkIdx + 1}`
+        : `hymn-${slotKey}-p${item.pdfPage}`,
+      section: meta.section,
+      sectionLabel: meta.sectionLabel,
+      label:
+        totalSlides > 1
+          ? `${meta.label} · ${songNo} ${song?.title ?? ''} (${idx + 1}/${totalSlides})`
+          : `${meta.label} · ${songNo} ${song?.title ?? ''}`,
+      kind: 'score',
+      headerBadge: meta.label,
+      songNo,
+      songTitle: song?.title ?? `${songNo}번 성가`,
+      subtitle: song?.semanticSummary,
+      pdfPage: item.pdfPage,
+      slotKey,
+      imageUrl: item.imageUrl,
+    }));
   }
 
   return [
@@ -258,6 +298,25 @@ function buildOrdinarySlides(
         songTitle: title,
         assetKey,
         imageUrl: customAsset.dataUrl,
+        ...extra,
+      },
+    ];
+  }
+
+  // For sacred art slots, default to Jeju Diocese weekly bulletin (<가톨릭제주>) page-1 artwork
+  if (assetKey.endsWith('_art') && inputs.config.useJejuJuboArt && inputs.jejuJuboArtUrl) {
+    return [
+      {
+        id: `ordinary-${assetKey}`,
+        section,
+        sectionLabel,
+        label: title,
+        kind: 'image_full',
+        headerBadge: inputs.jejuJuboLabel || '제주교구 주보 1면',
+        title,
+        songTitle: title,
+        assetKey,
+        imageUrl: inputs.jejuJuboArtUrl,
         ...extra,
       },
     ];

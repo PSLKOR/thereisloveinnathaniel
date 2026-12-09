@@ -1,0 +1,150 @@
+{
+  "source": "https://www.diocesejeju.or.kr/index.php?mid=jubo_main",
+  "diocese": "천주교 제주교구",
+  "publication": "가톨릭제주 교구주보 1면",
+  "updatedAt": "2026-12-09T05:30:12.075617+00:00",
+  "count": 14,
+  "latestDate": "2026-12-06",
+  "entries": {
+    "2026-12-06": {
+      "date": "2026-12-06",
+      "title": "26.12.06. 대림 제2주일(인권 주일, 사회 교리 주간)",
+      "documentSrl": "87643",
+      "postUrl": "https://www.diocesejeju.or.kr/jubo_main/87643",
+      "imagePath": "./data/jeju_jubo/2026-12-06.jpg",
+      "width": 1600,
+      "height": 1288,
+      "syncedAt": "2026-12-09T05:25:33.741191+00:00"
+    },
+    "2026-11-29": {
+      "date": "2026-11-29",
+      "title": "26.11.29. 대림 제1주일",
+      "documentSrl": "87602",
+      "postUrl": "https://www.diocesejeju.or.kr/jubo_main/87602",
+      "imagePath": "./data/jeju_jubo/2026-11-29.jpg",
+      "width": 1600,
+      "height": 1297,
+      "syncedAt": "2026-12-09T05:25:42.397882+00:00"
+    },
+    "2026-11-22": {
+      "date": "2026-11-22",
+      "title": "26.11.22. 온 누리의 임금이신 우리 주 예수 그리스도왕 대축일",
+      "documentSrl": "87571",
+      "postUrl": "https://www.diocesejeju.or.kr/jubo_main/87571",
+      "imagePath": "./data/jeju_jubo/2026-11-22.jpg",
+      "width": 1600,
+      "height": 1603,
+      "syncedAt": "2026-12-09T05:25:48.338957+00:00"
+    },
+    "2026-11-15": {
+      "date": "2026-11-15",
+      "title": "26.11.15. 연중 제33주일(세계 가난한 이의 날)",
+      "documentSrl": "87549",
+      "postUrl": "https://www.diocesejeju.or.kr/jubo_main/87549",
+      "imagePath": "./data/jeju_jubo/2026-11-15.jpg",
+      "width": 1600,
+      "height": 1287,
+      "syncedAt": "2026-12-09T05:25:59.429900+00:00"
+    },
+    "2026-11-08": {
+      "date": "2026-11-08",
+      "title": "26.11.08. 연중 제32주일(평신도 주일)",
+      "documentSrl": "87539",
+      "postUrl": "https://www.diocesejeju.or.kr/jubo_main/87539",
+      "imagePath": "./data/jeju_jubo/2026-11-08.jpg",
+      "width": 1600,
+      "height": 1780,
+      "syncedAt": "2026-12-09T05:26:05.114793+00:00"
+    },
+    "2026-11-01": {
+      "date": "2026-11-01",
+      "title": "26.11.01. 모든 성인 대축일",
+      "documentSrl": "87516",
+      "postUrl": "https://www.diocesejeju.or.kr/jubo_main/87516",
+      "imagePath": "./data/jeju_jubo/2026-11-01.jpg",
+      "width": 1600,
+      "height": 1199,
+      "syncedAt": "2026-12-09T05:30:06.023049+00:00"
+    },
+    "2026-10-25": {
+      "date": "2026-10-25",
+      "title": "26.10.25. 연중 제30주일",
+      "documentSrl": "87462",
+      "postUrl": "https://www.diocesejeju.or.kr/jubo_main/87462",
+      "imagePath": "./data/jeju_jubo/2026-10-25.jpg",
+      "width": 1600,
+      "height": 1287,
+      "syncedAt": "2026-12-09T05:26:23.602643+00:00"
+    },
+    "2026-10-18": {
+      "date": "2026-10-18",
+      "title": "26.10.18. 연중 제29주일 (민족들의 복음화를 위한 미사, 전교 주일)",
+      "documentSrl": "87413",
+      "postUrl": "https://www.diocesejeju.or.kr/jubo_main/87413",
+      "imagePath": "./data/jeju_jubo/2026-10-18.jpg",
+      "width": 1536,
+      "height": 1770,
+      "syncedAt": "2026-12-09T05:26:31.743027+00:00"
+    },
+    "2026-10-11": {
+      "date": "2026-10-11",
+      "title": "26.10.11. 연중 제28주일(군인 주일)",
+      "documentSrl": "87353",
+      "postUrl": "https://www.diocesejeju.or.kr/jubo_main/87353",
+      "imagePath": "./data/jeju_jubo/2026-10-11.jpg",
+      "width": 1600,
+      "height": 671,
+      "syncedAt": "2026-12-09T05:30:12.074297+00:00"
+    },
+    "2026-10-04": {
+      "date": "2026-10-04",
+      "title": "26.10.04. 연중 제27주일",
+      "documentSrl": "87320",
+      "postUrl": "https://www.diocesejeju.or.kr/jubo_main/87320",
+      "imagePath": "./data/jeju_jubo/2026-10-04.jpg",
+      "width": 1600,
+      "height": 1681,
+      "syncedAt": "2026-12-09T05:27:37.934279+00:00"
+    },
+    "2026-09-27": {
+      "date": "2026-09-27",
+      "title": "2026. 09. 27. 연중 제26주일",
+      "documentSrl": "87302",
+      "postUrl": "https://www.diocesejeju.or.kr/jubo_main/87302",
+      "imagePath": "./data/jeju_jubo/2026-09-27.jpg",
+      "width": 1410,
+      "height": 1720,
+      "syncedAt": "2026-12-09T05:27:44.402259+00:00"
+    },
+    "2026-09-20": {
+      "date": "2026-09-20",
+      "title": "2026. 09. 20. 성 김대건 안드레아 사제와 성 정하상 바오로와 동료 순교자들 대축일",
+      "documentSrl": "87249",
+      "postUrl": "https://www.diocesejeju.or.kr/jubo_main/87249",
+      "imagePath": "./data/jeju_jubo/2026-09-20.jpg",
+      "width": 1600,
+      "height": 1645,
+      "syncedAt": "2026-12-09T05:27:51.994686+00:00"
+    },
+    "2026-09-13": {
+      "date": "2026-09-13",
+      "title": "2026. 09. 13. 연중 제24주일",
+      "documentSrl": "87228",
+      "postUrl": "https://www.diocesejeju.or.kr/jubo_main/87228",
+      "imagePath": "./data/jeju_jubo/2026-09-13.jpg",
+      "width": 1410,
+      "height": 1779,
+      "syncedAt": "2026-12-09T05:27:58.427006+00:00"
+    },
+    "2026-09-06": {
+      "date": "2026-09-06",
+      "title": "2026.09.06. 연중 제23주일",
+      "documentSrl": "87206",
+      "postUrl": "https://www.diocesejeju.or.kr/jubo_main/87206",
+      "imagePath": "./data/jeju_jubo/2026-09-06.jpg",
+      "width": 1600,
+      "height": 1209,
+      "syncedAt": "2026-12-09T05:28:05.287767+00:00"
+    }
+  }
+}

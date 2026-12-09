@@ -1,15 +1,38 @@
-import React, { useRef, useState } from 'react';
-import { FolderArchive, ImagePlus, Trash2, CheckCircle2 } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  CheckCircle2,
+  ExternalLink,
+  FolderArchive,
+  ImagePlus,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 import type { OrdinaryAssetKey, StoredImageAsset } from '../types/mass';
 import { ORDINARY_ASSET_META } from '../lib/slideDeckBuilder';
 import {
   extractImagesFromPptx,
   type ExtractedPptxImage,
 } from '../lib/assetStore';
+import type { JejuJuboManifest, ResolvedJejuJubo } from '../lib/jejuJubo';
 
 interface AssetsPanelProps {
   ordinaryAssets: Record<string, StoredImageAsset>;
   ordinaryComposer: string;
+  useJejuJuboArt: boolean;
+  jejuJuboDateOverride: string | null;
+  jejuJuboManifest: JejuJuboManifest | null;
+  resolvedJejuJubo: ResolvedJejuJubo | null;
+  customJejuJuboArt: {
+    name: string;
+    dataUrl: string;
+    width: number;
+    height: number;
+  } | null;
+  onToggleJejuJuboArt: (enabled: boolean) => void;
+  onChangeJejuJuboOverride: (dateOverride: string | null) => void;
+  onUploadJejuJuboFile: (file: File) => void;
+  onClearCustomJejuJubo: () => void;
   onChangeComposer: (composer: string) => void;
   onUploadAsset: (key: OrdinaryAssetKey, file: File) => void;
   onAssignExtractedImage: (key: OrdinaryAssetKey, img: ExtractedPptxImage) => void;
@@ -17,11 +40,24 @@ interface AssetsPanelProps {
   onNotify: (msg: string) => void;
 }
 
-const ASSET_KEYS = Object.keys(ORDINARY_ASSET_META) as OrdinaryAssetKey[];
+const ALL_ASSET_KEYS = Object.keys(ORDINARY_ASSET_META) as OrdinaryAssetKey[];
+const ART_ASSET_KEYS: OrdinaryAssetKey[] = ['cover_art', 'gospel_art', 'communion_art'];
+const ORDINARY_SCORE_KEYS: OrdinaryAssetKey[] = ALL_ASSET_KEYS.filter(
+  (k) => !k.endsWith('_art'),
+);
 
 export const AssetsPanel: React.FC<AssetsPanelProps> = ({
   ordinaryAssets,
   ordinaryComposer,
+  useJejuJuboArt,
+  jejuJuboDateOverride,
+  jejuJuboManifest,
+  resolvedJejuJubo,
+  customJejuJuboArt,
+  onToggleJejuJuboArt,
+  onChangeJejuJuboOverride,
+  onUploadJejuJuboFile,
+  onClearCustomJejuJubo,
   onChangeComposer,
   onUploadAsset,
   onAssignExtractedImage,
@@ -29,8 +65,31 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
   onNotify,
 }) => {
   const pptxInputRef = useRef<HTMLInputElement>(null);
+  const juboInputRef = useRef<HTMLInputElement>(null);
   const [extracted, setExtracted] = useState<ExtractedPptxImage[]>([]);
   const [extracting, setExtracting] = useState(false);
+
+  const syncedBulletins = useMemo(() => {
+    if (!jejuJuboManifest?.entries) return [];
+    return Object.values(jejuJuboManifest.entries).sort((a, b) =>
+      b.date.localeCompare(a.date),
+    );
+  }, [jejuJuboManifest]);
+
+  const activePreviewUrl =
+    customJejuJuboArt?.dataUrl ?? resolvedJejuJubo?.entry.imagePath ?? null;
+
+  const matchBadgeText = customJejuJuboArt
+    ? '직접 올린 주보'
+    : resolvedJejuJubo?.matchKind === 'exact'
+      ? '해당 주일 일치'
+      : resolvedJejuJubo?.matchKind === 'nearby'
+        ? '인근 주일 자동 매칭'
+        : resolvedJejuJubo?.matchKind === 'override'
+          ? '직접 선택됨'
+          : resolvedJejuJubo
+            ? '최신 주보 적용'
+            : '연동 대기';
 
   const handlePptxImport = async (file: File) => {
     setExtracting(true);
@@ -45,9 +104,323 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
     }
   };
 
+  const renderSlotRow = (key: OrdinaryAssetKey) => {
+    const meta = ORDINARY_ASSET_META[key];
+    const stored = ordinaryAssets[key];
+    const isArt = key.endsWith('_art');
+    const usesJuboAuto = isArt && !stored && useJejuJuboArt && Boolean(activePreviewUrl);
+    const thumbSrc = stored?.dataUrl ?? (usesJuboAuto ? activePreviewUrl : null);
+
+    return (
+      <div
+        key={key}
+        style={{
+          background: '#fff',
+          border: '1px solid var(--border)',
+          borderRadius: 9,
+          padding: 8,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          {thumbSrc ? (
+            <img
+              src={thumbSrc}
+              alt={meta.label}
+              style={{
+                width: 44,
+                height: 32,
+                objectFit: 'cover',
+                borderRadius: 5,
+                border: '1px solid var(--border)',
+                flexShrink: 0,
+              }}
+            />
+          ) : (
+            <div
+              style={{
+                width: 44,
+                height: 32,
+                borderRadius: 5,
+                background: '#f1efe9',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 10,
+                color: 'var(--text-subtle)',
+                flexShrink: 0,
+              }}
+            >
+              없음
+            </div>
+          )}
+
+          <div style={{ minWidth: 0 }}>
+            <div
+              style={{
+                fontSize: 12,
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 4,
+              }}
+            >
+              <span
+                style={{
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {meta.label}
+              </span>
+              {stored && <CheckCircle2 size={12} color="#059669" />}
+              {usesJuboAuto && (
+                <span
+                  className="badge badge-accent"
+                  style={{ fontSize: 9.5, padding: '1px 5px', flexShrink: 0 }}
+                >
+                  주보 자동
+                </span>
+              )}
+            </div>
+            <div
+              style={{
+                fontSize: 10.5,
+                color: 'var(--text-subtle)',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {meta.hint}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+          <label className="btn btn-sm" style={{ cursor: 'pointer' }} title="이미지 직접 업로드">
+            <ImagePlus size={12} />
+            <input
+              type="file"
+              accept="image/*"
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) onUploadAsset(key, f);
+                e.target.value = '';
+              }}
+            />
+          </label>
+          {stored && (
+            <button
+              className="btn btn-sm"
+              onClick={() => onDeleteAsset(key)}
+              title="삭제"
+            >
+              <Trash2 size={12} />
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <>
-      {/* 1. 기존 PPT에서 미사곡·성화 일괄 가져오기 */}
+      {/* 0. 제주교구 주보(<가톨릭제주>) 1면 그림 자동 연동 */}
+      <div className="section-card">
+        <div className="section-card-title">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <Sparkles size={14} /> 제주교구 주보 1면 성화
+          </span>
+          <span className="badge badge-ok">{matchBadgeText}</span>
+        </div>
+
+        <label className="toggle-row" style={{ cursor: 'pointer' }}>
+          <div>
+            <div className="toggle-row-title">성화 자리에 주보 1면 그림 자동 적용</div>
+            <div className="toggle-row-sub">
+              매주 &lt;가톨릭제주&gt; 1면 그림을 자동 크롭해 성화 슬라이드에 넣습니다
+            </div>
+          </div>
+          <input
+            type="checkbox"
+            checked={useJejuJuboArt}
+            onChange={(e) => onToggleJejuJuboArt(e.target.checked)}
+          />
+        </label>
+
+        {activePreviewUrl && (
+          <div
+            style={{
+              background: '#fff',
+              border: '1px solid var(--border)',
+              borderRadius: 10,
+              overflow: 'hidden',
+            }}
+          >
+            <img
+              src={activePreviewUrl}
+              alt="제주교구 주보 1면 그림"
+              style={{
+                width: '100%',
+                maxHeight: 150,
+                objectFit: 'contain',
+                background: '#f5efe3',
+                display: 'block',
+              }}
+            />
+            <div
+              style={{
+                padding: '7px 10px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 6,
+                borderTop: '1px solid var(--border)',
+                fontSize: 11,
+              }}
+            >
+              <span
+                style={{
+                  fontWeight: 600,
+                  color: 'var(--text)',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+                title={customJejuJuboArt?.name ?? resolvedJejuJubo?.entry.title}
+              >
+                {customJejuJuboArt?.name ?? resolvedJejuJubo?.entry.title}
+              </span>
+              {customJejuJuboArt ? (
+                <button
+                  className="btn btn-sm"
+                  style={{ padding: '2px 7px', fontSize: 10.5 }}
+                  onClick={onClearCustomJejuJubo}
+                >
+                  <RotateCcw size={11} /> 자동 복원
+                </button>
+              ) : (
+                resolvedJejuJubo?.entry.postUrl && (
+                  <a
+                    href={resolvedJejuJubo.entry.postUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 3,
+                      color: 'var(--brand-olive)',
+                      textDecoration: 'none',
+                      fontWeight: 600,
+                      flexShrink: 0,
+                    }}
+                  >
+                    원본 <ExternalLink size={11} />
+                  </a>
+                )
+              )}
+            </div>
+          </div>
+        )}
+
+        {syncedBulletins.length > 0 && !customJejuJuboArt && (
+          <div>
+            <label className="field-label">연동된 제주교구 주보 선택 ({syncedBulletins.length}주)</label>
+            <select
+              className="select"
+              value={jejuJuboDateOverride ?? ''}
+              onChange={(e) =>
+                onChangeJejuJuboOverride(e.target.value || null)
+              }
+            >
+              <option value="">자동 매칭 (선택한 미사 날짜 기준)</option>
+              {syncedBulletins.map((item) => (
+                <option key={item.date} value={item.date}>
+                  {item.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <input
+          ref={juboInputRef}
+          type="file"
+          accept="image/*,application/pdf"
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) onUploadJejuJuboFile(f);
+            e.target.value = '';
+          }}
+        />
+        <button
+          className="btn btn-sm"
+          style={{ width: '100%' }}
+          onClick={() => juboInputRef.current?.click()}
+        >
+          <ImagePlus size={13} /> 주보 1면 PNG 또는 PDF 직접 올리기 (그림만 자동 크롭)
+        </button>
+      </div>
+
+      {/* 1. 미사곡(통상문) 직접 업로드 보관함 */}
+      <div className="section-card">
+        <div className="section-card-title">
+          <span>미사곡(통상문) 직접 업로드</span>
+          <span className="badge">
+            {ORDINARY_SCORE_KEYS.filter((k) => Boolean(ordinaryAssets[k])).length} /{' '}
+            {ORDINARY_SCORE_KEYS.length} 등록
+          </span>
+        </div>
+
+        <div style={{ fontSize: 11, color: 'var(--text-subtle)', lineHeight: 1.45 }}>
+          미사곡 악보는 3줄 분할이 적용되지 않으며, 아래에서 직접 올린 이미지가 브라우저에 저장되어 원본 그대로 들어갑니다.
+        </div>
+
+        <div>
+          <label className="field-label">미사곡 세트 이름</label>
+          <select
+            className="select"
+            value={ordinaryComposer}
+            onChange={(e) => onChangeComposer(e.target.value)}
+          >
+            <option value="신상옥">신상옥 미사곡 (동광 청년회 기본)</option>
+            <option value="서정호">서정호 미사곡</option>
+            <option value="성기영">성기영 미사곡</option>
+            <option value="이용현">이용현 미사곡 (KYD)</option>
+            <option value="한덕훈">한덕훈 미사곡</option>
+            <option value="황영준">황영준 미사곡</option>
+          </select>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {ORDINARY_SCORE_KEYS.map(renderSlotRow)}
+        </div>
+      </div>
+
+      {/* 2. 성화 슬롯 개별 덮어쓰기 (선택) */}
+      <div className="section-card">
+        <div className="section-card-title">
+          <span>성화 슬롯 개별 설정 (선택)</span>
+          <span className="badge">
+            {ART_ASSET_KEYS.filter((k) => Boolean(ordinaryAssets[k])).length} / 3 개별 지정
+          </span>
+        </div>
+        <div style={{ fontSize: 11, color: 'var(--text-subtle)', lineHeight: 1.45 }}>
+          비워두면 위의 제주교구 주보 1면 그림이 자동 적용됩니다. 특정 자리만 다른 성화를 쓰고 싶을 때 업로드하세요.
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {ART_ASSET_KEYS.map(renderSlotRow)}
+        </div>
+      </div>
+
+      {/* 3. 기존 PPT에서 미사곡·성화 일괄 가져오기 */}
       <div className="section-card">
         <div className="section-card-title">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -85,7 +458,7 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
               : '사용 중인 .pptx 파일을 여기에 드롭하세요'}
           </div>
           <div style={{ fontSize: 11, color: 'var(--text-subtle)', lineHeight: 1.45 }}>
-            신상옥 미사곡 악보, 알렐루야 띠, 성화 이미지를 한 번만 꺼내 배정해 두면 브라우저에 영구 저장됩니다.
+            미사곡 악보, 알렐루야 띠 등을 한 번만 꺼내 배정해 두면 브라우저에 영구 저장됩니다.
           </div>
         </div>
 
@@ -111,7 +484,7 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
                     }}
                   >
                     <option value="">슬롯에 배정...</option>
-                    {ASSET_KEYS.map((k) => (
+                    {ALL_ASSET_KEYS.map((k) => (
                       <option key={k} value={k}>
                         {ORDINARY_ASSET_META[k].label}
                       </option>
@@ -122,147 +495,6 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
             </div>
           </div>
         )}
-      </div>
-
-      {/* 2. 미사곡 작곡가 라벨 & 고정 슬롯 목록 */}
-      <div className="section-card">
-        <div className="section-card-title">
-          <span>미사곡 · 성화 보관함</span>
-          <span className="badge">
-            {Object.keys(ordinaryAssets).length} / {ASSET_KEYS.length} 등록
-          </span>
-        </div>
-
-        <div>
-          <label className="field-label">미사곡 세트 이름</label>
-          <select
-            className="select"
-            value={ordinaryComposer}
-            onChange={(e) => onChangeComposer(e.target.value)}
-          >
-            <option value="신상옥">신상옥 미사곡 (동광 청년회 기본)</option>
-            <option value="서정호">서정호 미사곡</option>
-            <option value="성기영">성기영 미사곡</option>
-            <option value="이용현">이용현 미사곡 (KYD)</option>
-            <option value="한덕훈">한덕훈 미사곡</option>
-            <option value="황영준">황영준 미사곡</option>
-          </select>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {ASSET_KEYS.map((key) => {
-            const meta = ORDINARY_ASSET_META[key];
-            const stored = ordinaryAssets[key];
-            return (
-              <div
-                key={key}
-                style={{
-                  background: '#fff',
-                  border: '1px solid var(--border)',
-                  borderRadius: 9,
-                  padding: 8,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                  {stored ? (
-                    <img
-                      src={stored.dataUrl}
-                      alt={meta.label}
-                      style={{
-                        width: 44,
-                        height: 32,
-                        objectFit: 'cover',
-                        borderRadius: 5,
-                        border: '1px solid var(--border)',
-                        flexShrink: 0,
-                      }}
-                    />
-                  ) : (
-                    <div
-                      style={{
-                        width: 44,
-                        height: 32,
-                        borderRadius: 5,
-                        background: '#f1efe9',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 10,
-                        color: 'var(--text-subtle)',
-                        flexShrink: 0,
-                      }}
-                    >
-                      없음
-                    </div>
-                  )}
-
-                  <div style={{ minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 700,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 4,
-                      }}
-                    >
-                      <span
-                        style={{
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {meta.label}
-                      </span>
-                      {stored && <CheckCircle2 size={12} color="#059669" />}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: 10.5,
-                        color: 'var(--text-subtle)',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {meta.hint}
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-                  <label className="btn btn-sm" style={{ cursor: 'pointer' }} title="이미지 업로드">
-                    <ImagePlus size={12} />
-                    <input
-                      type="file"
-                      accept="image/*"
-                      style={{ display: 'none' }}
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) onUploadAsset(key, f);
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
-                  {stored && (
-                    <button
-                      className="btn btn-sm"
-                      onClick={() => onDeleteAsset(key)}
-                      title="삭제"
-                    >
-                      <Trash2 size={12} />
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
       </div>
     </>
   );
