@@ -2,10 +2,6 @@
   "source": "TalkFile_2026.12.06 (나타나엘청년회).pptx",
   "composer": "신상옥",
   "slots": {
-    "sign_of_cross": [
-      "./data/ordinary/sign_of_cross_1.jpg",
-      "./data/ordinary/sign_of_cross_2.jpg"
-    ],
     "kyrie": [
       "./data/ordinary/kyrie_1.jpg",
       "./data/ordinary/kyrie_2.jpg"

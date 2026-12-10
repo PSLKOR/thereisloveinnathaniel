@@ -569,38 +569,6 @@ export const HymnsPanel: React.FC<HymnsPanelProps> = ({
             </div>
           );
         })}
-
-        {/* 성호송 선택 */}
-        <div
-          style={{
-            background: '#fff',
-            border: '1px solid var(--border)',
-            borderRadius: 10,
-            padding: 10,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 8,
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 12.5, fontWeight: 700 }}>성호송 번호</div>
-            <div style={{ fontSize: 11, color: 'var(--text-subtle)' }}>
-              기본: 362 삼위일체 (p.424)
-            </div>
-          </div>
-          <input
-            type="number"
-            className="input"
-            style={{ width: 92 }}
-            value={config.signOfCrossSongNo ?? ''}
-            onChange={(e) =>
-              onUpdateConfig({
-                signOfCrossSongNo: e.target.value ? Number(e.target.value) : null,
-              })
-            }
-          />
-        </div>
       </div>
     </>
   );

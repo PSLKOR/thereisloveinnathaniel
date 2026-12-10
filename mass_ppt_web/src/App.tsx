@@ -84,7 +84,7 @@ type LeftTab = 'liturgy' | 'hymns' | 'assets' | 'prayers';
 const DEFAULT_PREFS = {
   theme: 'light' as const,
   ordinaryComposer: '신상옥',
-  signOfCrossSongNo: 362,
+  signOfCrossSongNo: null as number | null,
   pdfPageOffset: 0,
   autoCropScores: true,
   scoreLinesPerSlide: 3,
@@ -411,20 +411,6 @@ export const App: React.FC = () => {
   // Extract needed pages whenever local PDF is connected or selected songs/offset change
   const neededPdfPages = useMemo(() => {
     const pages = new Set<number>(hymnPdfPages);
-    const usesBuiltInSignOfCross =
-      !ordinaryAssets.sign_of_cross &&
-      (!config.signOfCrossSongNo || config.signOfCrossSongNo === 362) &&
-      Boolean(BUILT_IN_ORDINARY_SLIDES.sign_of_cross?.length);
-    if (config.signOfCrossSongNo && !usesBuiltInSignOfCross && !ordinaryAssets.sign_of_cross) {
-      const s = songMap.get(config.signOfCrossSongNo);
-      if (s?.pdfPageStart) {
-        const start = s.pdfPageStart + config.pdfPageOffset;
-        const end = (s.pdfPageEnd ?? s.pdfPageStart) + config.pdfPageOffset;
-        for (let p = start; p <= end; p++) {
-          if (p >= 1) pages.add(p);
-        }
-      }
-    }
     // Include fallback PDF Mass Ordinary pages only if not overridden or covered by built-in parish PPT slides
     for (const [key, pageList] of Object.entries(DEFAULT_ORDINARY_PAGES)) {
       if (!pageList) continue;
@@ -439,11 +425,9 @@ export const App: React.FC = () => {
     return [...pages].sort((a, b) => a - b);
   }, [
     hymnPdfPages,
-    config.signOfCrossSongNo,
     config.pdfPageOffset,
     config.includeGloria,
     ordinaryAssets,
-    songMap,
   ]);
 
   useEffect(() => {
@@ -670,7 +654,6 @@ export const App: React.FC = () => {
       currentSavedPlan.selectedSongs.communion2 === config.selectedSongs.communion2 &&
       currentSavedPlan.selectedSongs.recessional === config.selectedSongs.recessional;
     if (!sameSongs) return true;
-    if (currentSavedPlan.signOfCrossSongNo !== config.signOfCrossSongNo) return true;
     if (currentSavedPlan.includeGloria !== config.includeGloria) return true;
     if (currentSavedPlan.isLentAcclamation !== config.isLentAcclamation) return true;
     if (currentSavedPlan.sequence !== config.sequence) return true;
