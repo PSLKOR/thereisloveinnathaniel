@@ -269,10 +269,6 @@ const DEFAULT_CANVA_ART: Partial<Record<OrdinaryAssetKey, string>> = {
  * in Google Drive (Chant/TalkFile_2026.12.06 (나타나엘청년회).pptx).
  */
 export const BUILT_IN_ORDINARY_SLIDES: Partial<Record<OrdinaryAssetKey, string[]>> = {
-  sign_of_cross: [
-    './data/ordinary/sign_of_cross_1.jpg',
-    './data/ordinary/sign_of_cross_2.jpg',
-  ],
   kyrie: [
     './data/ordinary/kyrie_1.jpg',
     './data/ordinary/kyrie_2.jpg',
@@ -511,71 +507,7 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
   // 입당성가
   slides.push(...buildSongSlides('entrance', config.selectedSongs.entrance, inputs));
 
-  // 성호송 (본당 PPT 362 삼위일체 기본 / 다른 번호 선택 시 PDF·보관함 / 개별 업로드 시 덮어쓰기)
-  const signSong = config.signOfCrossSongNo
-    ? inputs.songMap.get(config.signOfCrossSongNo)
-    : undefined;
-  const customSignImg = inputs.ordinaryAssets.sign_of_cross?.dataUrl;
-  const builtInSign = BUILT_IN_ORDINARY_SLIDES.sign_of_cross;
-
-  if (customSignImg) {
-    slides.push({
-      id: 'ordinary-sign-of-cross',
-      section: 'introductory',
-      sectionLabel: '시작 예식',
-      label: signSong ? `성호송 · ${signSong.songNo} ${signSong.title}` : '성호송',
-      kind: 'score',
-      headerBadge: '성호송',
-      songNo: signSong?.songNo,
-      songTitle: signSong?.title ?? '성호송 (362 삼위일체)',
-      assetKey: 'sign_of_cross',
-      imageUrl: customSignImg,
-    });
-  } else if (
-    (!config.signOfCrossSongNo || config.signOfCrossSongNo === 362) &&
-    builtInSign &&
-    builtInSign.length > 0
-  ) {
-    builtInSign.forEach((imgPath, idx) => {
-      slides.push({
-        id:
-          builtInSign.length > 1
-            ? `ordinary-sign-of-cross-p${idx + 1}`
-            : 'ordinary-sign-of-cross',
-        section: 'introductory',
-        sectionLabel: '시작 예식',
-        label:
-          builtInSign.length > 1
-            ? `성호송 · 362 삼위일체 (${idx + 1}/${builtInSign.length})`
-            : '성호송 · 362 삼위일체',
-        kind: 'score',
-        headerBadge: '성호송',
-        songNo: 362,
-        songTitle: '삼위일체',
-        assetKey: 'sign_of_cross',
-        imageUrl: imgPath,
-      });
-    });
-  } else {
-    const signPage = signSong?.pdfPageStart
-      ? signSong.pdfPageStart + config.pdfPageOffset
-      : undefined;
-    slides.push({
-      id: 'ordinary-sign-of-cross',
-      section: 'introductory',
-      sectionLabel: '시작 예식',
-      label: signSong ? `성호송 · ${signSong.songNo} ${signSong.title}` : '성호송',
-      kind: 'score',
-      headerBadge: '성호송',
-      songNo: signSong?.songNo,
-      songTitle: signSong?.title ?? '성호송 (362 삼위일체)',
-      pdfPage: signPage,
-      assetKey: 'sign_of_cross',
-      imageUrl: signPage ? inputs.pdfPageCache[signPage] : undefined,
-    });
-  }
-
-  // 자비송
+  // 자비송 (성호송 미사용)
   slides.push(
     ...buildOrdinarySlides('kyrie', 'introductory', '시작 예식', '자비송', inputs),
   );

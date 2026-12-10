@@ -43,7 +43,9 @@ interface AssetsPanelProps {
   onNotify: (msg: string) => void;
 }
 
-const ALL_ASSET_KEYS = Object.keys(ORDINARY_ASSET_META) as OrdinaryAssetKey[];
+const ALL_ASSET_KEYS = (Object.keys(ORDINARY_ASSET_META) as OrdinaryAssetKey[]).filter(
+  (k) => k !== 'sign_of_cross',
+);
 const ART_ASSET_KEYS: OrdinaryAssetKey[] = ['cover_art', 'gospel_art', 'communion_art'];
 const ORDINARY_SCORE_KEYS: OrdinaryAssetKey[] = ALL_ASSET_KEYS.filter(
   (k) => !k.endsWith('_art'),
@@ -438,7 +440,7 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
         </div>
 
         <div style={{ fontSize: 11, color: 'var(--text-subtle)', lineHeight: 1.45 }}>
-          나타나엘 청년회 미사 PPT의 통상문 악보(총 23장)가 기본으로 자동 적용됩니다. 미사곡은 3줄 분할이 적용되지 않으며, 특정 곡만 바꾸고 싶을 때 아래에서 직접 이미지를 올리면 덮어씁니다.
+          나타나엘 청년회 미사 PPT의 통상문 악보(총 21장)가 기본으로 자동 적용됩니다. 미사곡은 3줄 분할이 적용되지 않으며, 특정 곡만 바꾸고 싶을 때 아래에서 직접 이미지를 올리면 덮어씁니다.
         </div>
 
         <div>
