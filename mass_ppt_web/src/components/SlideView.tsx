@@ -1,5 +1,6 @@
 import React from 'react';
 import type { SlideModel, SlideTheme } from '../types/mass';
+import { PRAYER_TYPO, pickPrayerBodyPt, ptToCqw } from '../lib/slideTypography';
 
 interface SlideViewProps {
   slide: SlideModel;
@@ -270,11 +271,13 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
     );
   }
 
-  // 6. 기도문 / 부속가 / 신경 슬라이드
+  // 6. 기도문 / 부속가 / 신경 슬라이드 — PPTX와 같은 크기·줄 간격 사용
   const lines = slide.lines ?? [];
-  const totalChars = lines.reduce((sum, l) => sum + l.length, 0);
-  const densityClass =
-    totalChars > 220 ? 'very-dense' : totalChars > 155 ? 'dense' : '';
+  const bodyPt = pickPrayerBodyPt(lines, Boolean(slide.footerNote));
+  const bodyStyle = {
+    fontSize: ptToCqw(bodyPt),
+    lineHeight: PRAYER_TYPO.lineHeight,
+  };
 
   return (
     <div className="slide-root">
@@ -289,9 +292,12 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
           </div>
         </div>
 
-        <div className="slide-body-lines">
+        <div
+          className="slide-body-lines prayer-body"
+          style={{ gap: ptToCqw(PRAYER_TYPO.paraGapPt) }}
+        >
           {lines.map((line, idx) => (
-            <div key={idx} className={`slide-line ${densityClass}`}>
+            <div key={idx} className="slide-line" style={bodyStyle}>
               {line}
             </div>
           ))}

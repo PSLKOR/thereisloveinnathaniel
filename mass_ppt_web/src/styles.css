@@ -796,22 +796,17 @@ textarea {
   padding: 1.6cqw 0.5cqw;
 }
 
+.slide-body-lines.prayer-body {
+  justify-content: flex-start;
+  padding-top: 1.2cqw;
+}
+
 .slide-line {
   font-size: 3.0cqw;
   font-weight: 700;
   line-height: 1.44;
   white-space: pre-wrap;
   word-break: keep-all;
-}
-
-.slide-line.dense {
-  font-size: 2.42cqw;
-  line-height: 1.38;
-}
-
-.slide-line.very-dense {
-  font-size: 2.12cqw;
-  line-height: 1.35;
 }
 
 .slide-footer-note {

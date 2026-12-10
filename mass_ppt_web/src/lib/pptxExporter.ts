@@ -1,5 +1,6 @@
 import PptxGenJS from 'pptxgenjs';
 import type { DailyMassDay, SlideModel, SlideTheme } from '../types/mass';
+import { PRAYER_TYPO, pickPrayerBodyPt } from './slideTypography';
 
 const SLIDE_W = 13.333;
 const SLIDE_H = 7.5;
@@ -435,28 +436,39 @@ export async function exportDeckToPptx(
       w: SLIDE_W - 1.3,
       h: 0.65,
       fontFace: FONT_SERIF,
-      fontSize: 28,
+      fontSize: PRAYER_TYPO.titlePt,
       bold: true,
       color: isDark ? 'E4C481' : accentHex,
     });
 
+    // 모든 기도문은 같은 크기·줄 간격·위치(상단 정렬)로 통일.
+    // 상자를 넘칠 때(주로 커스텀 슬라이드)만 글자 크기를 줄인다.
     const lines = slide.lines ?? [];
-    const totalChars = lines.reduce((sum, l) => sum + l.length, 0);
-    const fontSize = totalChars > 220 ? 23 : totalChars > 160 ? 26 : 30;
-    const lineSpacing = fontSize >= 30 ? 46 : fontSize >= 26 ? 40 : 35;
+    const hasFooter = Boolean(slide.footerNote);
+    const bodyPt = pickPrayerBodyPt(lines, hasFooter);
+    const lineSpacing = Math.round(bodyPt * PRAYER_TYPO.lineHeight);
 
-    s.addText(lines.join('\n'), {
-      x: 0.75,
-      y: 1.28,
-      w: SLIDE_W - 1.5,
-      h: slide.footerNote ? 5.05 : 5.65,
-      fontFace: FONT_KO,
-      fontSize,
-      bold: true,
-      color: textHex,
-      lineSpacing,
-      valign: 'middle',
-    });
+    s.addText(
+      lines.map((line, idx) => ({
+        text: line,
+        options: {
+          breakLine: idx < lines.length - 1,
+          paraSpaceAfter: idx < lines.length - 1 ? PRAYER_TYPO.paraGapPt : 0,
+        },
+      })),
+      {
+        x: PRAYER_TYPO.bodyX,
+        y: PRAYER_TYPO.bodyY,
+        w: PRAYER_TYPO.bodyW,
+        h: hasFooter ? PRAYER_TYPO.bodyHWithFooter : PRAYER_TYPO.bodyHNoFooter,
+        fontFace: FONT_KO,
+        fontSize: bodyPt,
+        bold: true,
+        color: textHex,
+        lineSpacing,
+        valign: 'top',
+      },
+    );
 
     if (slide.footerNote) {
       s.addText(slide.footerNote, {
@@ -465,7 +477,7 @@ export async function exportDeckToPptx(
         w: SLIDE_W - 1.5,
         h: 0.55,
         fontFace: FONT_KO,
-        fontSize: 19,
+        fontSize: PRAYER_TYPO.footerPt,
         italic: true,
         color: mutedHex,
         align: 'center',
