@@ -1,0 +1,51 @@
+{
+  "source": "TalkFile_2026.12.06 (나타나엘청년회).pptx",
+  "composer": "신상옥",
+  "slots": {
+    "sign_of_cross": [
+      "./data/ordinary/sign_of_cross_1.jpg",
+      "./data/ordinary/sign_of_cross_2.jpg"
+    ],
+    "kyrie": [
+      "./data/ordinary/kyrie_1.jpg",
+      "./data/ordinary/kyrie_2.jpg"
+    ],
+    "gloria": [
+      "./data/ordinary/gloria_1.jpg",
+      "./data/ordinary/gloria_2.jpg",
+      "./data/ordinary/gloria_3.jpg",
+      "./data/ordinary/gloria_4.jpg",
+      "./data/ordinary/gloria_5.jpg",
+      "./data/ordinary/gloria_6.jpg"
+    ],
+    "alleluia_strip": [
+      "./data/ordinary/alleluia_strip.jpg"
+    ],
+    "intercession": [
+      "./data/ordinary/intercession.jpg"
+    ],
+    "sanctus": [
+      "./data/ordinary/sanctus_1.jpg",
+      "./data/ordinary/sanctus_2.jpg"
+    ],
+    "memorial_acclamation": [
+      "./data/ordinary/memorial_acclamation.jpg"
+    ],
+    "doxology_amen": [
+      "./data/ordinary/doxology_amen.jpg"
+    ],
+    "lords_prayer": [
+      "./data/ordinary/lords_prayer_1.jpg",
+      "./data/ordinary/lords_prayer_2.jpg",
+      "./data/ordinary/lords_prayer_3.jpg",
+      "./data/ordinary/lords_prayer_4.jpg"
+    ],
+    "deliver_us": [
+      "./data/ordinary/deliver_us.jpg"
+    ],
+    "agnus_dei": [
+      "./data/ordinary/agnus_dei_1.jpg",
+      "./data/ordinary/agnus_dei_2.jpg"
+    ]
+  }
+}

@@ -41,7 +41,12 @@ import {
 } from './lib/liturgyEngine';
 import { pickDefaultSongsForDay } from './lib/hymnRecommender';
 import { DEFAULT_NOTICE_CONFIG, PRAYER_PRESETS } from './lib/prayersData';
-import { buildSlideDeck, DEFAULT_ORDINARY_PAGES, type SplitScoreCacheEntry } from './lib/slideDeckBuilder';
+import {
+  BUILT_IN_ORDINARY_SLIDES,
+  buildSlideDeck,
+  DEFAULT_ORDINARY_PAGES,
+  type SplitScoreCacheEntry,
+} from './lib/slideDeckBuilder';
 import { pdfExtractor } from './lib/pdfScoreExtractor';
 import {
   extractJejuJuboArtworkFromFile,
@@ -406,7 +411,11 @@ export const App: React.FC = () => {
   // Extract needed pages whenever local PDF is connected or selected songs/offset change
   const neededPdfPages = useMemo(() => {
     const pages = new Set<number>(hymnPdfPages);
-    if (config.signOfCrossSongNo) {
+    const usesBuiltInSignOfCross =
+      !ordinaryAssets.sign_of_cross &&
+      (!config.signOfCrossSongNo || config.signOfCrossSongNo === 362) &&
+      Boolean(BUILT_IN_ORDINARY_SLIDES.sign_of_cross?.length);
+    if (config.signOfCrossSongNo && !usesBuiltInSignOfCross && !ordinaryAssets.sign_of_cross) {
       const s = songMap.get(config.signOfCrossSongNo);
       if (s?.pdfPageStart) {
         const start = s.pdfPageStart + config.pdfPageOffset;
@@ -416,11 +425,12 @@ export const App: React.FC = () => {
         }
       }
     }
-    // Include built-in Mass Ordinary pages (fallback when not uploaded manually)
+    // Include fallback PDF Mass Ordinary pages only if not overridden or covered by built-in parish PPT slides
     for (const [key, pageList] of Object.entries(DEFAULT_ORDINARY_PAGES)) {
       if (!pageList) continue;
       if (key === 'gloria' && !config.includeGloria) continue;
       if (ordinaryAssets[key]) continue;
+      if (BUILT_IN_ORDINARY_SLIDES[key as OrdinaryAssetKey]?.length) continue;
       for (const rawPage of pageList) {
         const p = rawPage + config.pdfPageOffset;
         if (p >= 1) pages.add(p);
