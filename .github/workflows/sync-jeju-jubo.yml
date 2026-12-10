@@ -2,8 +2,10 @@ name: Sync Jeju Diocese Weekly Bulletin Artwork
 
 on:
   schedule:
-    # Thu / Fri / Sat 09:00 KST (00:00 UTC) — Jeju Diocese publishes <가톨릭제주> mid-week
-    - cron: '0 0 * * 4,5,6'
+    # Wed / Thu / Fri / Sat 16:23 KST (07:23 UTC) — Jeju Diocese usually posts <가톨릭제주> on Wednesday afternoon
+    - cron: '23 7 * * 3,4,5,6'
+    # Wed / Thu / Fri / Sat 08:17 KST (Tue-Fri 23:17 UTC) — off-peak morning retry
+    - cron: '17 23 * * 2,3,4,5'
   workflow_dispatch:
 
 permissions:

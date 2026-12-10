@@ -254,6 +254,44 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
           />
         </label>
 
+        {useJejuJuboArt &&
+          ART_ASSET_KEYS.some((k) => Boolean(ordinaryAssets[k])) && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                padding: '7px 9px',
+                borderRadius: 8,
+                background: '#fef9ec',
+                border: '1px solid #ecd59a',
+                fontSize: 11,
+                color: '#8a5a0e',
+                lineHeight: 1.4,
+              }}
+            >
+              <span>
+                아래에 개별 성화가{' '}
+                <strong>
+                  {ART_ASSET_KEYS.filter((k) => Boolean(ordinaryAssets[k])).length}곳
+                </strong>{' '}
+                등록되어 있어 주보 그림 대신 개별 성화가 표시 중입니다.
+              </span>
+              <button
+                className="btn btn-sm"
+                style={{ padding: '3px 7px', fontSize: 10.5, flexShrink: 0 }}
+                onClick={() => {
+                  for (const k of ART_ASSET_KEYS) {
+                    if (ordinaryAssets[k]) onDeleteAsset(k);
+                  }
+                }}
+              >
+                주보 그림으로 통일
+              </button>
+            </div>
+          )}
+
         {activePreviewUrl && (
           <div
             style={{
