@@ -9,7 +9,10 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { OrdinaryAssetKey, StoredImageAsset } from '../types/mass';
-import { ORDINARY_ASSET_META } from '../lib/slideDeckBuilder';
+import {
+  BUILT_IN_ORDINARY_SLIDES,
+  ORDINARY_ASSET_META,
+} from '../lib/slideDeckBuilder';
 import {
   extractImagesFromPptx,
   type ExtractedPptxImage,
@@ -109,7 +112,12 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
     const stored = ordinaryAssets[key];
     const isArt = key.endsWith('_art');
     const usesJuboAuto = isArt && !stored && useJejuJuboArt && Boolean(activePreviewUrl);
-    const thumbSrc = stored?.dataUrl ?? (usesJuboAuto ? activePreviewUrl : null);
+    const builtInList = !isArt ? BUILT_IN_ORDINARY_SLIDES[key] : undefined;
+    const usesBuiltInOrdinary = !isArt && !stored && Boolean(builtInList && builtInList.length > 0);
+    const thumbSrc =
+      stored?.dataUrl ??
+      (usesJuboAuto ? activePreviewUrl : null) ??
+      (usesBuiltInOrdinary ? builtInList![0] : null);
 
     return (
       <div
@@ -133,7 +141,8 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
               style={{
                 width: 44,
                 height: 32,
-                objectFit: 'cover',
+                objectFit: isArt ? 'cover' : 'contain',
+                background: '#fff',
                 borderRadius: 5,
                 border: '1px solid var(--border)',
                 flexShrink: 0,
@@ -186,6 +195,14 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
                   주보 자동
                 </span>
               )}
+              {usesBuiltInOrdinary && (
+                <span
+                  className="badge badge-ok"
+                  style={{ fontSize: 9.5, padding: '1px 5px', flexShrink: 0 }}
+                >
+                  본당 PPT {builtInList!.length}장
+                </span>
+              )}
             </div>
             <div
               style={{
@@ -196,7 +213,9 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
                 whiteSpace: 'nowrap',
               }}
             >
-              {meta.hint}
+              {usesBuiltInOrdinary
+                ? '동광 청년회 미사 PPT 악보 기본 탑재 (직접 업로드 시 덮어쓰기)'
+                : meta.hint}
             </div>
           </div>
         </div>
@@ -407,18 +426,19 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
         </button>
       </div>
 
-      {/* 1. 미사곡(통상문) 직접 업로드 보관함 */}
+      {/* 1. 미사곡(통상문) 악보 (본당 PPT 기본 내장 + 직접 덮어쓰기) */}
       <div className="section-card">
         <div className="section-card-title">
-          <span>미사곡(통상문) 직접 업로드</span>
+          <span>미사곡(통상문) 악보 · 본당 PPT 내장</span>
           <span className="badge">
-            {ORDINARY_SCORE_KEYS.filter((k) => Boolean(ordinaryAssets[k])).length} /{' '}
-            {ORDINARY_SCORE_KEYS.length} 등록
+            {ORDINARY_SCORE_KEYS.filter((k) => Boolean(ordinaryAssets[k])).length > 0
+              ? `개별 변경 ${ORDINARY_SCORE_KEYS.filter((k) => Boolean(ordinaryAssets[k])).length} / ${ORDINARY_SCORE_KEYS.length}`
+              : `기본 내장 ${ORDINARY_SCORE_KEYS.length}종 적용`}
           </span>
         </div>
 
         <div style={{ fontSize: 11, color: 'var(--text-subtle)', lineHeight: 1.45 }}>
-          미사곡 악보는 3줄 분할이 적용되지 않으며, 아래에서 직접 올린 이미지가 브라우저에 저장되어 원본 그대로 들어갑니다.
+          나타나엘 청년회 미사 PPT의 통상문 악보(총 23장)가 기본으로 자동 적용됩니다. 미사곡은 3줄 분할이 적용되지 않으며, 특정 곡만 바꾸고 싶을 때 아래에서 직접 이미지를 올리면 덮어씁니다.
         </div>
 
         <div>

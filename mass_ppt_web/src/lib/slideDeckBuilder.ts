@@ -52,22 +52,22 @@ export const ORDINARY_ASSET_META: Record<
   sign_of_cross: {
     label: '성호송 악보 (362 삼위일체 등)',
     section: '시작 예식',
-    hint: 'PDF 연동 시 362번 악보를 자동 추출합니다 (직접 업로드 가능)',
+    hint: '기본: 나타나엘 청년회 PPT 362번 악보 2장 자동 적용 (직접 업로드 시 덮어쓰기)',
   },
   kyrie: {
     label: '자비송 악보',
     section: '시작 예식',
-    hint: '본당 사용 미사곡 악보 직접 업로드 (3줄 분할 미적용)',
+    hint: '기본: 나타나엘 청년회 PPT 미사곡 2장 자동 적용 (직접 업로드 시 덮어쓰기)',
   },
   gloria: {
     label: '대영광송 악보',
     section: '시작 예식',
-    hint: '본당 사용 미사곡 악보 직접 업로드 (대림·사순 자동 생략)',
+    hint: '기본: 나타나엘 청년회 PPT 미사곡 6장 자동 적용 (대림·사순 자동 생략)',
   },
   alleluia_strip: {
     label: '알렐루야 악보 띠',
     section: '말씀 전례',
-    hint: '복음 환호송 상단에 표시되는 알렐루야 1단 악보',
+    hint: '기본: 나타나엘 청년회 PPT 알렐루야 띠 자동 적용 (복음 환호송 상단)',
   },
   gospel_art: {
     label: '복음·강론 대기 성화',
@@ -77,37 +77,37 @@ export const ORDINARY_ASSET_META: Record<
   intercession: {
     label: '보편 지향 기도 응답 악보',
     section: '말씀 전례',
-    hint: '본당 사용 미사곡 악보 직접 업로드',
+    hint: '기본: 나타나엘 청년회 PPT 응답 악보 자동 적용 (직접 업로드 시 덮어쓰기)',
   },
   sanctus: {
     label: '거룩하시도다 악보',
     section: '성찬 전례',
-    hint: '본당 사용 미사곡 악보 직접 업로드',
+    hint: '기본: 나타나엘 청년회 PPT 미사곡 2장 자동 적용 (직접 업로드 시 덮어쓰기)',
   },
   memorial_acclamation: {
     label: '신앙의 신비여 악보',
     section: '성찬 전례',
-    hint: '본당 사용 미사곡 악보 직접 업로드',
+    hint: '기본: 나타나엘 청년회 PPT 미사곡 자동 적용 (직접 업로드 시 덮어쓰기)',
   },
   doxology_amen: {
     label: '마침 영광송 · 아멘 악보',
     section: '성찬 전례',
-    hint: '본당 사용 미사곡 악보 직접 업로드',
+    hint: '기본: 나타나엘 청년회 PPT 마침 영광송·아멘 자동 적용 (직접 업로드 시 덮어쓰기)',
   },
   lords_prayer: {
     label: '주님의 기도 악보',
     section: '성찬 전례',
-    hint: '본당 사용 미사곡 악보 직접 업로드',
+    hint: '기본: 나타나엘 청년회 PPT 주님의 기도 4장 자동 적용 (직접 업로드 시 덮어쓰기)',
   },
   deliver_us: {
     label: '주님께 나라와 권능과 악보',
     section: '성찬 전례',
-    hint: '본당 사용 미사곡 악보 직접 업로드',
+    hint: '기본: 나타나엘 청년회 PPT 응답 악보 자동 적용 (직접 업로드 시 덮어쓰기)',
   },
   agnus_dei: {
     label: '하느님의 어린양 악보',
     section: '성찬 전례',
-    hint: '본당 사용 미사곡 악보 직접 업로드',
+    hint: '기본: 나타나엘 청년회 PPT 미사곡 2장 자동 적용 (직접 업로드 시 덮어쓰기)',
   },
   communion_art: {
     label: '영성체 후 묵상 성화',
@@ -265,7 +265,49 @@ const DEFAULT_CANVA_ART: Partial<Record<OrdinaryAssetKey, string>> = {
 };
 
 /**
- * Verified PDF page ranges in 『나는 주님께 노래하리라』 for 신상옥 미사곡 (#16~#25).
+ * Built-in Mass Ordinary score slides extracted directly from the parish PPT
+ * in Google Drive (Chant/TalkFile_2026.12.06 (나타나엘청년회).pptx).
+ */
+export const BUILT_IN_ORDINARY_SLIDES: Partial<Record<OrdinaryAssetKey, string[]>> = {
+  sign_of_cross: [
+    './data/ordinary/sign_of_cross_1.jpg',
+    './data/ordinary/sign_of_cross_2.jpg',
+  ],
+  kyrie: [
+    './data/ordinary/kyrie_1.jpg',
+    './data/ordinary/kyrie_2.jpg',
+  ],
+  gloria: [
+    './data/ordinary/gloria_1.jpg',
+    './data/ordinary/gloria_2.jpg',
+    './data/ordinary/gloria_3.jpg',
+    './data/ordinary/gloria_4.jpg',
+    './data/ordinary/gloria_5.jpg',
+    './data/ordinary/gloria_6.jpg',
+  ],
+  alleluia_strip: ['./data/ordinary/alleluia_strip.jpg'],
+  intercession: ['./data/ordinary/intercession.jpg'],
+  sanctus: [
+    './data/ordinary/sanctus_1.jpg',
+    './data/ordinary/sanctus_2.jpg',
+  ],
+  memorial_acclamation: ['./data/ordinary/memorial_acclamation.jpg'],
+  doxology_amen: ['./data/ordinary/doxology_amen.jpg'],
+  lords_prayer: [
+    './data/ordinary/lords_prayer_1.jpg',
+    './data/ordinary/lords_prayer_2.jpg',
+    './data/ordinary/lords_prayer_3.jpg',
+    './data/ordinary/lords_prayer_4.jpg',
+  ],
+  deliver_us: ['./data/ordinary/deliver_us.jpg'],
+  agnus_dei: [
+    './data/ordinary/agnus_dei_1.jpg',
+    './data/ordinary/agnus_dei_2.jpg',
+  ],
+};
+
+/**
+ * Fallback PDF page ranges in 『나는 주님께 노래하리라』 for 신상옥 미사곡 (#16~#25).
  */
 export const DEFAULT_ORDINARY_PAGES: Partial<Record<OrdinaryAssetKey, number[]>> = {
   kyrie: [38],
@@ -342,6 +384,30 @@ function buildOrdinarySlides(
         ...extra,
       },
     ];
+  }
+
+  // Use parish PPT Mass Ordinary score slides by default
+  const builtInOrdinary = BUILT_IN_ORDINARY_SLIDES[assetKey];
+  if (builtInOrdinary && builtInOrdinary.length > 0) {
+    return builtInOrdinary.map((imgPath, idx) => ({
+      id:
+        builtInOrdinary.length > 1
+          ? `ordinary-${assetKey}-p${idx + 1}`
+          : `ordinary-${assetKey}`,
+      section,
+      sectionLabel,
+      label:
+        builtInOrdinary.length > 1
+          ? `${title} (${idx + 1}/${builtInOrdinary.length})`
+          : title,
+      kind: 'score' as const,
+      headerBadge: `${inputs.config.ordinaryComposer} 미사곡`,
+      title,
+      songTitle: title,
+      assetKey,
+      imageUrl: imgPath,
+      ...extra,
+    }));
   }
 
   const ordinaryPages = DEFAULT_ORDINARY_PAGES[assetKey];
@@ -445,29 +511,69 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
   // 입당성가
   slides.push(...buildSongSlides('entrance', config.selectedSongs.entrance, inputs));
 
-  // 성호송 (362 삼위일체 or custom asset)
+  // 성호송 (본당 PPT 362 삼위일체 기본 / 다른 번호 선택 시 PDF·보관함 / 개별 업로드 시 덮어쓰기)
   const signSong = config.signOfCrossSongNo
     ? inputs.songMap.get(config.signOfCrossSongNo)
     : undefined;
-  const signPage = signSong?.pdfPageStart
-    ? signSong.pdfPageStart + config.pdfPageOffset
-    : undefined;
-  const signImg =
-    inputs.ordinaryAssets.sign_of_cross?.dataUrl ||
-    (signPage ? inputs.pdfPageCache[signPage] : undefined);
-  slides.push({
-    id: 'ordinary-sign-of-cross',
-    section: 'introductory',
-    sectionLabel: '시작 예식',
-    label: signSong ? `성호송 · ${signSong.songNo} ${signSong.title}` : '성호송',
-    kind: 'score',
-    headerBadge: '성호송',
-    songNo: signSong?.songNo,
-    songTitle: signSong?.title ?? '성호송 (362 삼위일체)',
-    pdfPage: signPage,
-    assetKey: 'sign_of_cross',
-    imageUrl: signImg,
-  });
+  const customSignImg = inputs.ordinaryAssets.sign_of_cross?.dataUrl;
+  const builtInSign = BUILT_IN_ORDINARY_SLIDES.sign_of_cross;
+
+  if (customSignImg) {
+    slides.push({
+      id: 'ordinary-sign-of-cross',
+      section: 'introductory',
+      sectionLabel: '시작 예식',
+      label: signSong ? `성호송 · ${signSong.songNo} ${signSong.title}` : '성호송',
+      kind: 'score',
+      headerBadge: '성호송',
+      songNo: signSong?.songNo,
+      songTitle: signSong?.title ?? '성호송 (362 삼위일체)',
+      assetKey: 'sign_of_cross',
+      imageUrl: customSignImg,
+    });
+  } else if (
+    (!config.signOfCrossSongNo || config.signOfCrossSongNo === 362) &&
+    builtInSign &&
+    builtInSign.length > 0
+  ) {
+    builtInSign.forEach((imgPath, idx) => {
+      slides.push({
+        id:
+          builtInSign.length > 1
+            ? `ordinary-sign-of-cross-p${idx + 1}`
+            : 'ordinary-sign-of-cross',
+        section: 'introductory',
+        sectionLabel: '시작 예식',
+        label:
+          builtInSign.length > 1
+            ? `성호송 · 362 삼위일체 (${idx + 1}/${builtInSign.length})`
+            : '성호송 · 362 삼위일체',
+        kind: 'score',
+        headerBadge: '성호송',
+        songNo: 362,
+        songTitle: '삼위일체',
+        assetKey: 'sign_of_cross',
+        imageUrl: imgPath,
+      });
+    });
+  } else {
+    const signPage = signSong?.pdfPageStart
+      ? signSong.pdfPageStart + config.pdfPageOffset
+      : undefined;
+    slides.push({
+      id: 'ordinary-sign-of-cross',
+      section: 'introductory',
+      sectionLabel: '시작 예식',
+      label: signSong ? `성호송 · ${signSong.songNo} ${signSong.title}` : '성호송',
+      kind: 'score',
+      headerBadge: '성호송',
+      songNo: signSong?.songNo,
+      songTitle: signSong?.title ?? '성호송 (362 삼위일체)',
+      pdfPage: signPage,
+      assetKey: 'sign_of_cross',
+      imageUrl: signPage ? inputs.pdfPageCache[signPage] : undefined,
+    });
+  }
 
   // 자비송
   slides.push(
@@ -534,7 +640,8 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
     lines: acclamation.verseLines,
     stripImageUrl: acclamation.isLentMode
       ? undefined
-      : inputs.ordinaryAssets.alleluia_strip?.dataUrl,
+      : inputs.ordinaryAssets.alleluia_strip?.dataUrl ||
+        BUILT_IN_ORDINARY_SLIDES.alleluia_strip?.[0],
     isLentMode: acclamation.isLentMode,
     assetKey: 'alleluia_strip',
   });
