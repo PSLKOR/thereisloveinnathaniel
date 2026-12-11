@@ -1,6 +1,16 @@
 import PptxGenJS from 'pptxgenjs';
-import type { DailyMassDay, SlideModel, SlideTheme } from '../types/mass';
-import { PRAYER_TYPO, pickPrayerBodyPt } from './slideTypography';
+import type {
+  DailyMassDay,
+  SlideModel,
+  SlideTheme,
+  TextTypographyConfig,
+} from '../types/mass';
+import {
+  DEFAULT_TYPOGRAPHY,
+  PRAYER_TYPO,
+  normalizeTypography,
+  pickPrayerBodyPt,
+} from './slideTypography';
 
 const SLIDE_W = 13.333;
 const SLIDE_H = 7.5;
@@ -51,6 +61,7 @@ export async function exportDeckToPptx(
     date: string;
     theme: SlideTheme;
     liturgicalHex: string;
+    typography?: TextTypographyConfig;
   },
 ): Promise<string> {
   const pptx = new PptxGenJS();
@@ -59,6 +70,10 @@ export async function exportDeckToPptx(
   pptx.title = `${options.date} ${options.day?.liturgicalTitle ?? '청년미사'}`;
 
   const isDark = options.theme === 'dark';
+  const typo = options.typography
+    ? normalizeTypography(options.typography)
+    : DEFAULT_TYPOGRAPHY;
+  const charSpacing = typo.letterSpacingPt !== 0 ? typo.letterSpacingPt : undefined;
   const bgHex = isDark ? '181D1A' : 'FAF7F0';
   const cardBgHex = isDark ? '232A26' : 'F3EDE1';
   const cardBorderHex = isDark ? '39453E' : 'DFD5C0';
@@ -198,13 +213,20 @@ export async function exportDeckToPptx(
 
     // ==================== 3. 화답송 슬라이드 ====================
     if (slide.kind === 'psalm') {
+      const useReadingTypo = typo.applyToLiturgicalReadings;
+      const psalmBodyPt = useReadingTypo ? typo.fontSizePt : 31;
+      const psalmLineSpacing = useReadingTypo
+        ? Math.round(psalmBodyPt * typo.lineHeight)
+        : 50;
+      const psalmCharSpacing = useReadingTypo ? charSpacing : undefined;
+
       s.addText('<화답송>', {
         x: 0.65,
         y: 0.45,
         w: 4.0,
         h: 0.55,
         fontFace: FONT_SERIF,
-        fontSize: 28,
+        fontSize: useReadingTypo ? typo.titleSizePt : 28,
         bold: true,
         color: isDark ? 'E4C481' : accentHex,
       });
@@ -238,39 +260,59 @@ export async function exportDeckToPptx(
           w: SLIDE_W - 1.84,
           h: 1.0,
           fontFace: FONT_KO,
-          fontSize: 30,
+          fontSize: useReadingTypo ? typo.fontSizePt : 30,
           bold: true,
           color: textHex,
+          charSpacing: psalmCharSpacing,
           valign: 'middle',
         });
       }
 
-      const stanzaText = (slide.lines ?? []).join('\n');
-      s.addText(stanzaText, {
-        x: 0.8,
-        y: 2.58,
-        w: SLIDE_W - 1.6,
-        h: 4.4,
-        fontFace: FONT_KO,
-        fontSize: 31,
-        bold: true,
-        color: textHex,
-        lineSpacing: 50,
-        paraSpaceBefore: 10,
-        valign: 'top',
-      });
+      const psalmLines = slide.lines ?? [];
+      s.addText(
+        psalmLines.map((line, idx) => ({
+          text: line,
+          options: {
+            breakLine: idx < psalmLines.length - 1,
+            paraSpaceAfter:
+              useReadingTypo && idx < psalmLines.length - 1 ? typo.paraGapPt : 0,
+            charSpacing: psalmCharSpacing,
+          },
+        })),
+        {
+          x: 0.8,
+          y: 2.58,
+          w: SLIDE_W - 1.6,
+          h: 4.4,
+          fontFace: FONT_KO,
+          fontSize: psalmBodyPt,
+          bold: true,
+          color: textHex,
+          lineSpacing: psalmLineSpacing,
+          paraSpaceBefore: useReadingTypo ? 0 : 10,
+          charSpacing: psalmCharSpacing,
+          valign: 'top',
+        },
+      );
       continue;
     }
 
     // ==================== 4. 복음 환호송 슬라이드 ====================
     if (slide.kind === 'acclamation') {
+      const useReadingTypo = typo.applyToLiturgicalReadings;
+      const accBodyPt = useReadingTypo ? typo.fontSizePt : 32;
+      const accLineSpacing = useReadingTypo
+        ? Math.round(accBodyPt * typo.lineHeight)
+        : 50;
+      const accCharSpacing = useReadingTypo ? charSpacing : undefined;
+
       s.addText('<복음 환호송>', {
         x: 0.65,
         y: 0.45,
         w: 4.8,
         h: 0.55,
         fontFace: FONT_SERIF,
-        fontSize: 28,
+        fontSize: useReadingTypo ? typo.titleSizePt : 28,
         bold: true,
         color: isDark ? 'E4C481' : accentHex,
       });
@@ -317,28 +359,41 @@ export async function exportDeckToPptx(
           w: SLIDE_W - 1.8,
           h: 0.95,
           fontFace: FONT_SERIF,
-          fontSize: 32,
+          fontSize: useReadingTypo ? typo.fontSizePt : 32,
           bold: true,
           color: textHex,
+          charSpacing: accCharSpacing,
           align: 'center',
           valign: 'middle',
         });
         bodyTop = 2.6;
       }
 
-      const verseText = (slide.lines ?? []).join('\n');
-      s.addText(verseText, {
-        x: 0.85,
-        y: bodyTop,
-        w: SLIDE_W - 1.7,
-        h: 3.1,
-        fontFace: FONT_KO,
-        fontSize: 32,
-        bold: true,
-        color: textHex,
-        lineSpacing: 50,
-        valign: 'middle',
-      });
+      const verseLines = slide.lines ?? [];
+      s.addText(
+        verseLines.map((line, idx) => ({
+          text: line,
+          options: {
+            breakLine: idx < verseLines.length - 1,
+            paraSpaceAfter:
+              useReadingTypo && idx < verseLines.length - 1 ? typo.paraGapPt : 0,
+            charSpacing: accCharSpacing,
+          },
+        })),
+        {
+          x: 0.85,
+          y: bodyTop,
+          w: SLIDE_W - 1.7,
+          h: 3.1,
+          fontFace: FONT_KO,
+          fontSize: accBodyPt,
+          bold: true,
+          color: textHex,
+          lineSpacing: accLineSpacing,
+          charSpacing: accCharSpacing,
+          valign: 'middle',
+        },
+      );
 
       if (slide.isLentMode && slide.refrain) {
         s.addText(slide.refrain, {
@@ -436,24 +491,25 @@ export async function exportDeckToPptx(
       w: SLIDE_W - 1.3,
       h: 0.65,
       fontFace: FONT_SERIF,
-      fontSize: PRAYER_TYPO.titlePt,
+      fontSize: typo.titleSizePt,
       bold: true,
       color: isDark ? 'E4C481' : accentHex,
     });
 
-    // 모든 기도문은 같은 크기·줄 간격·위치(상단 정렬)로 통일.
-    // 상자를 넘칠 때(주로 커스텀 슬라이드)만 글자 크기를 줄인다.
+    // 모든 기도문은 사용자 지정 글자 크기·줄간격·자간·문단 간격으로 통일.
+    // autoFitOverflow가 켜져 있으면 상자를 넘치는 슬라이드만 자동으로 축소한다.
     const lines = slide.lines ?? [];
     const hasFooter = Boolean(slide.footerNote);
-    const bodyPt = pickPrayerBodyPt(lines, hasFooter);
-    const lineSpacing = Math.round(bodyPt * PRAYER_TYPO.lineHeight);
+    const bodyPt = pickPrayerBodyPt(lines, hasFooter, typo);
+    const lineSpacing = Math.round(bodyPt * typo.lineHeight);
 
     s.addText(
       lines.map((line, idx) => ({
         text: line,
         options: {
           breakLine: idx < lines.length - 1,
-          paraSpaceAfter: idx < lines.length - 1 ? PRAYER_TYPO.paraGapPt : 0,
+          paraSpaceAfter: idx < lines.length - 1 ? typo.paraGapPt : 0,
+          charSpacing,
         },
       })),
       {
@@ -466,6 +522,7 @@ export async function exportDeckToPptx(
         bold: true,
         color: textHex,
         lineSpacing,
+        charSpacing,
         valign: 'top',
       },
     );

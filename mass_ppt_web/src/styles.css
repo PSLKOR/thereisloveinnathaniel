@@ -310,10 +310,10 @@ textarea {
 
 .panel-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   border-bottom: 1px solid var(--border);
-  padding: 8px;
-  gap: 5px;
+  padding: 7px 6px;
+  gap: 4px;
   background: var(--surface-tint);
   flex-shrink: 0;
 }
@@ -323,14 +323,15 @@ textarea {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 8px 4px;
+  gap: 3px;
+  padding: 7px 2px;
   border: 1px solid transparent;
   background: transparent;
-  border-radius: 10px;
-  font-size: 11.5px;
+  border-radius: 9px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--text-muted);
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -1379,3 +1380,116 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==================== Typography Controls Tab ==================== */
+.typo-preview-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  background: var(--brand-olive-soft);
+  border: 1px solid rgba(63, 98, 77, 0.22);
+}
+
+.typo-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+
+.typo-preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-tint);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.typo-preset-btn:hover {
+  border-color: var(--brand-olive);
+  background: var(--brand-olive-soft);
+}
+
+.typo-preset-btn.active {
+  border-color: var(--brand-olive);
+  background: var(--brand-olive-soft);
+  box-shadow: 0 0 0 1px var(--brand-olive);
+}
+
+.typo-preset-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--brand-olive-deep);
+}
+
+.typo-preset-desc {
+  font-size: 10.5px;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.typo-control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.typo-control-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.typo-control-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.typo-control-hint {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-subtle);
+}
+
+.typo-value-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-tint);
+  border: 1px solid var(--border-strong);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--brand-olive-deep);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.typo-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.typo-step-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.typo-range {
+  flex: 1;
+  accent-color: var(--brand-olive);
+  cursor: pointer;
+  height: 5px;
+}
+

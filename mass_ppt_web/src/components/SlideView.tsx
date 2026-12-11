@@ -1,14 +1,26 @@
 import React from 'react';
-import type { SlideModel, SlideTheme } from '../types/mass';
-import { PRAYER_TYPO, pickPrayerBodyPt, ptToCqw } from '../lib/slideTypography';
+import type { SlideModel, SlideTheme, TextTypographyConfig } from '../types/mass';
+import {
+  DEFAULT_TYPOGRAPHY,
+  normalizeTypography,
+  pickPrayerBodyPt,
+  ptToCqw,
+} from '../lib/slideTypography';
 
 interface SlideViewProps {
   slide: SlideModel;
   theme: SlideTheme;
+  typography?: TextTypographyConfig;
 }
 
-export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
+export const SlideView: React.FC<SlideViewProps> = ({ slide, theme, typography }) => {
   const isDark = theme === 'dark';
+  const typo = typography ? normalizeTypography(typography) : DEFAULT_TYPOGRAPHY;
+  const letterSpacingCss =
+    typo.letterSpacingPt !== 0 ? ptToCqw(typo.letterSpacingPt) : undefined;
+  const titleStyle: React.CSSProperties = {
+    fontSize: ptToCqw(typo.titleSizePt),
+  };
 
   // 0. 완전 공백 페이지 (아무것도 띄워지지 않는 전환 슬라이드)
   if (slide.kind === 'blank') {
@@ -135,21 +147,51 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
 
   // 3. 화답송 슬라이드
   if (slide.kind === 'psalm') {
+    const readingBodyStyle: React.CSSProperties | undefined = typo.applyToLiturgicalReadings
+      ? {
+          fontSize: ptToCqw(typo.fontSizePt),
+          lineHeight: typo.lineHeight,
+          letterSpacing: letterSpacingCss,
+        }
+      : undefined;
+    const readingRefrainStyle: React.CSSProperties | undefined = typo.applyToLiturgicalReadings
+      ? {
+          fontSize: ptToCqw(typo.fontSizePt),
+          letterSpacing: letterSpacingCss,
+        }
+      : undefined;
+
     return (
       <div className="slide-root">
         <div className={`slide-canvas ${isDark ? 'dark' : ''}`}>
           <div>
             <div className="slide-gold-rule" />
             <div className="slide-header-row">
-              <div className="slide-title-accent font-serif">&lt;화답송&gt;</div>
+              <div
+                className="slide-title-accent font-serif"
+                style={typo.applyToLiturgicalReadings ? titleStyle : undefined}
+              >
+                &lt;화답송&gt;
+              </div>
               {slide.citation && <div className="slide-citation">{slide.citation}</div>}
             </div>
-            {slide.refrain && <div className="slide-refrain-box">{slide.refrain}</div>}
+            {slide.refrain && (
+              <div className="slide-refrain-box" style={readingRefrainStyle}>
+                {slide.refrain}
+              </div>
+            )}
           </div>
 
-          <div className="slide-body-lines">
+          <div
+            className="slide-body-lines"
+            style={
+              typo.applyToLiturgicalReadings
+                ? { gap: ptToCqw(typo.paraGapPt) }
+                : undefined
+            }
+          >
             {(slide.lines ?? []).map((line, idx) => (
-              <div key={idx} className="slide-line">
+              <div key={idx} className="slide-line" style={readingBodyStyle}>
                 {line}
               </div>
             ))}
@@ -161,13 +203,26 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
 
   // 4. 복음 환호송 슬라이드
   if (slide.kind === 'acclamation') {
+    const readingBodyStyle: React.CSSProperties | undefined = typo.applyToLiturgicalReadings
+      ? {
+          fontSize: ptToCqw(typo.fontSizePt),
+          lineHeight: typo.lineHeight,
+          letterSpacing: letterSpacingCss,
+        }
+      : undefined;
+
     return (
       <div className="slide-root">
         <div className={`slide-canvas ${isDark ? 'dark' : ''}`}>
           <div>
             <div className="slide-gold-rule" />
             <div className="slide-header-row">
-              <div className="slide-title-accent font-serif">&lt;복음 환호송&gt;</div>
+              <div
+                className="slide-title-accent font-serif"
+                style={typo.applyToLiturgicalReadings ? titleStyle : undefined}
+              >
+                &lt;복음 환호송&gt;
+              </div>
               {slide.citation && <div className="slide-citation">{slide.citation}</div>}
             </div>
 
@@ -181,16 +236,31 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
             ) : (
               <div
                 className="slide-refrain-box font-serif"
-                style={{ textAlign: 'center' }}
+                style={{
+                  textAlign: 'center',
+                  ...(typo.applyToLiturgicalReadings
+                    ? {
+                        fontSize: ptToCqw(typo.fontSizePt),
+                        letterSpacing: letterSpacingCss,
+                      }
+                    : {}),
+                }}
               >
                 {slide.refrain || '◎ 알렐루야.'}
               </div>
             )}
           </div>
 
-          <div className="slide-body-lines">
+          <div
+            className="slide-body-lines"
+            style={
+              typo.applyToLiturgicalReadings
+                ? { gap: ptToCqw(typo.paraGapPt) }
+                : undefined
+            }
+          >
             {(slide.lines ?? []).map((line, idx) => (
-              <div key={idx} className="slide-line">
+              <div key={idx} className="slide-line" style={readingBodyStyle}>
                 {line}
               </div>
             ))}
@@ -271,12 +341,13 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
     );
   }
 
-  // 6. 기도문 / 부속가 / 신경 슬라이드 — PPTX와 같은 크기·줄 간격 사용
+  // 6. 기도문 / 부속가 / 신경 슬라이드 — PPTX와 같은 크기·줄 간격·자간 사용
   const lines = slide.lines ?? [];
-  const bodyPt = pickPrayerBodyPt(lines, Boolean(slide.footerNote));
-  const bodyStyle = {
+  const bodyPt = pickPrayerBodyPt(lines, Boolean(slide.footerNote), typo);
+  const bodyStyle: React.CSSProperties = {
     fontSize: ptToCqw(bodyPt),
-    lineHeight: PRAYER_TYPO.lineHeight,
+    lineHeight: typo.lineHeight,
+    letterSpacing: letterSpacingCss,
   };
 
   return (
@@ -285,7 +356,7 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
         <div>
           <div className="slide-gold-rule" />
           <div className="slide-header-row">
-            <div className="slide-title-accent font-serif">
+            <div className="slide-title-accent font-serif" style={titleStyle}>
               {slide.title || slide.headerBadge}
             </div>
             {slide.subtitle && <div className="slide-citation">{slide.subtitle}</div>}
@@ -294,7 +365,7 @@ export const SlideView: React.FC<SlideViewProps> = ({ slide, theme }) => {
 
         <div
           className="slide-body-lines prayer-body"
-          style={{ gap: ptToCqw(PRAYER_TYPO.paraGapPt) }}
+          style={{ gap: ptToCqw(typo.paraGapPt) }}
         >
           {lines.map((line, idx) => (
             <div key={idx} className="slide-line" style={bodyStyle}>
