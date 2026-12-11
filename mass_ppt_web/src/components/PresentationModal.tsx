@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Grid, MonitorOff, X } from 'lucide-react';
-import type { SlideModel, SlideTheme } from '../types/mass';
+import type { SlideModel, SlideTheme, TextTypographyConfig } from '../types/mass';
 import { SlideView } from './SlideView';
 
 interface PresentationModalProps {
   slides: SlideModel[];
   initialIndex: number;
   theme: SlideTheme;
+  typography?: TextTypographyConfig;
   onClose: (lastIndex: number) => void;
 }
 
@@ -14,6 +15,7 @@ export const PresentationModal: React.FC<PresentationModalProps> = ({
   slides,
   initialIndex,
   theme,
+  typography,
   onClose,
 }) => {
   const [index, setIndex] = useState(
@@ -130,7 +132,9 @@ export const PresentationModal: React.FC<PresentationModalProps> = ({
         />
       ) : (
         <div className="presenter-stage">
-          {currentSlide && <SlideView slide={currentSlide} theme={theme} />}
+          {currentSlide && (
+            <SlideView slide={currentSlide} theme={theme} typography={typography} />
+          )}
         </div>
       )}
 
@@ -259,7 +263,7 @@ export const PresentationModal: React.FC<PresentationModalProps> = ({
                 }}
               >
                 <div style={{ aspectRatio: '16/9', borderRadius: 6, overflow: 'hidden' }}>
-                  <SlideView slide={s} theme={theme} />
+                  <SlideView slide={s} theme={theme} typography={typography} />
                 </div>
                 <div
                   style={{

@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Sun,
   Trash2,
+  Type,
 } from 'lucide-react';
 import type {
   BlankSlideColor,
@@ -33,6 +34,7 @@ import type {
   SavedMassDatePlan,
   SongEntry,
   StoredImageAsset,
+  TextTypographyConfig,
 } from './types/mass';
 import {
   LITURGICAL_COLORS,
@@ -41,6 +43,10 @@ import {
 } from './lib/liturgyEngine';
 import { pickDefaultSongsForDay } from './lib/hymnRecommender';
 import { DEFAULT_NOTICE_CONFIG, PRAYER_PRESETS } from './lib/prayersData';
+import {
+  DEFAULT_TYPOGRAPHY,
+  normalizeTypography,
+} from './lib/slideTypography';
 import {
   BUILT_IN_ORDINARY_SLIDES,
   buildSlideDeck,
@@ -78,8 +84,9 @@ import { LiturgyPanel } from './components/LiturgyPanel';
 import { HymnsPanel } from './components/HymnsPanel';
 import { AssetsPanel } from './components/AssetsPanel';
 import { PrayersPanel } from './components/PrayersPanel';
+import { TypographyPanel } from './components/TypographyPanel';
 
-type LeftTab = 'liturgy' | 'hymns' | 'assets' | 'prayers';
+type LeftTab = 'liturgy' | 'hymns' | 'assets' | 'prayers' | 'typography';
 
 const DEFAULT_PREFS = {
   theme: 'light' as const,
@@ -101,6 +108,7 @@ const DEFAULT_PREFS = {
     (p) => p.category === 'after' && p.defaultEnabled,
   ).map((p) => p.id),
   notice: DEFAULT_NOTICE_CONFIG,
+  typography: DEFAULT_TYPOGRAPHY,
 };
 
 export const App: React.FC = () => {
@@ -181,6 +189,7 @@ export const App: React.FC = () => {
     psalmOverride: null,
     acclamationOverride: null,
     notice: savedPrefs.notice,
+    typography: normalizeTypography(savedPrefs.typography),
     hiddenSlideIds: [],
   }));
 
@@ -331,6 +340,7 @@ export const App: React.FC = () => {
       enabledPrayersBefore: config.enabledPrayersBefore,
       enabledPrayersAfter: config.enabledPrayersAfter,
       notice: config.notice,
+      typography: config.typography,
     });
   }, [
     config.theme,
@@ -347,6 +357,7 @@ export const App: React.FC = () => {
     config.enabledPrayersBefore,
     config.enabledPrayersAfter,
     config.notice,
+    config.typography,
   ]);
 
   const songMap = useMemo(() => {
@@ -974,6 +985,7 @@ export const App: React.FC = () => {
         date: config.date,
         theme: config.theme,
         liturgicalHex: colorMeta.hex,
+        typography: config.typography,
       });
       notify(`PPTX 생성 완료: ${fileName}`);
     } catch (err) {
@@ -1208,6 +1220,13 @@ export const App: React.FC = () => {
               <BookOpen size={16} />
               기도·공지
             </button>
+            <button
+              className={`panel-tab ${activeTab === 'typography' ? 'active' : ''}`}
+              onClick={() => setActiveTab('typography')}
+            >
+              <Type size={16} />
+              글자·서식
+            </button>
           </nav>
 
           <div className="panel-body">
@@ -1275,6 +1294,26 @@ export const App: React.FC = () => {
               <PrayersPanel
                 config={config}
                 onUpdateConfig={handleUpdateConfig}
+              />
+            )}
+            {activeTab === 'typography' && (
+              <TypographyPanel
+                typography={config.typography}
+                slides={activeSlides}
+                currentSlide={currentSlide}
+                onUpdateTypography={(patch: Partial<TextTypographyConfig>) =>
+                  handleUpdateConfig({
+                    typography: normalizeTypography({
+                      ...config.typography,
+                      ...patch,
+                    }),
+                  })
+                }
+                onResetTypography={() => {
+                  handleUpdateConfig({ typography: { ...DEFAULT_TYPOGRAPHY } });
+                  notify('글자 크기·줄간격·자간을 기본값으로 되돌렸습니다.');
+                }}
+                onJumpToSlide={(slideId) => setActiveSlideId(slideId)}
               />
             )}
           </div>
@@ -1346,7 +1385,11 @@ export const App: React.FC = () => {
                 className="stage-slide-frame"
                 style={{ opacity: isCurrentHidden ? 0.52 : 1 }}
               >
-                <SlideView slide={currentSlide} theme={config.theme} />
+                <SlideView
+                  slide={currentSlide}
+                  theme={config.theme}
+                  typography={config.typography}
+                />
               </div>
             )}
           </div>
@@ -1427,7 +1470,11 @@ export const App: React.FC = () => {
                       onClick={() => setActiveSlideId(slide.id)}
                     >
                       <div className="film-thumb">
-                        <SlideView slide={slide} theme={config.theme} />
+                        <SlideView
+                          slide={slide}
+                          theme={config.theme}
+                          typography={config.typography}
+                        />
                       </div>
                       <div className="film-meta">
                         <span className="film-meta-label">
@@ -1467,6 +1514,7 @@ export const App: React.FC = () => {
         allSlides={allSlides}
         customSlides={customSlides}
         theme={config.theme}
+        typography={config.typography}
         onClose={() => {
           setCustomModalOpen(false);
           setEditingCustomSlide(null);
@@ -1484,6 +1532,7 @@ export const App: React.FC = () => {
           slides={activeSlides}
           initialIndex={startPresentationIndex}
           theme={config.theme}
+          typography={config.typography}
           onClose={(lastIdx) => {
             setPresenting(false);
             const landed = activeSlides[lastIdx];

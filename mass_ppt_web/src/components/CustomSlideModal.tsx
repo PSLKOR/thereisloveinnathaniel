@@ -17,6 +17,7 @@ import type {
   MassSectionKey,
   SlideModel,
   SlideTheme,
+  TextTypographyConfig,
 } from '../types/mass';
 import {
   customItemToSlideModel,
@@ -31,6 +32,7 @@ interface CustomSlideModalProps {
   allSlides: SlideModel[];
   customSlides: CustomSlideItem[];
   theme: SlideTheme;
+  typography?: TextTypographyConfig;
   onClose: () => void;
   onAddSlides: (items: CustomSlideItem[]) => void;
   onUpdateSlide: (item: CustomSlideItem) => void;
@@ -102,6 +104,7 @@ export const CustomSlideModal: React.FC<CustomSlideModalProps> = ({
   allSlides,
   customSlides,
   theme,
+  typography,
   onClose,
   onAddSlides,
   onUpdateSlide,
@@ -613,7 +616,7 @@ export const CustomSlideModal: React.FC<CustomSlideModalProps> = ({
                 </span>
               </div>
               <div className="custom-preview-frame">
-                <SlideView slide={previewSlide} theme={theme} />
+                <SlideView slide={previewSlide} theme={theme} typography={typography} />
               </div>
             </div>
 

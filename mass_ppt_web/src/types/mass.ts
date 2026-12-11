@@ -263,6 +263,23 @@ export interface NoticeConfig {
   contact: string;
 }
 
+export interface TextTypographyConfig {
+  /** 본문 글자 크기 (pt, 기본 28) */
+  fontSizePt: number;
+  /** 줄 간격 배수 (기본 1.5) */
+  lineHeight: number;
+  /** 자간 (pt, 기본 0, 음수=좁게 / 양수=넓게) */
+  letterSpacingPt: number;
+  /** 문단(줄) 사이 추가 간격 (pt, 기본 6) */
+  paraGapPt: number;
+  /** 제목 글자 크기 (pt, 기본 28) */
+  titleSizePt: number;
+  /** 상자를 넘치는 긴 슬라이드 자동 축소 허용 (기본 true) */
+  autoFitOverflow: boolean;
+  /** 화답송·복음 환호송 본문에도 함께 적용 (기본 true) */
+  applyToLiturgicalReadings: boolean;
+}
+
 export interface MassConfigState {
   date: string;
   includeGloria: boolean;
@@ -289,5 +306,6 @@ export interface MassConfigState {
   psalmOverride?: ParsedPsalm | null;
   acclamationOverride?: ParsedAcclamation | null;
   notice: NoticeConfig;
+  typography: TextTypographyConfig;
   hiddenSlideIds: string[];
 }
