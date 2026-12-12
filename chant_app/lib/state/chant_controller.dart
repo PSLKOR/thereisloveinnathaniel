@@ -156,11 +156,17 @@ class ChantController extends ChangeNotifier {
         );
       }
 
-      _history = await _historyStore!.loadAll();
-      _recentUids = await _historyStore!.recentSongUids(
-        _selectedDate,
-        excludeWeeks: _excludeWeeks,
-      );
+      try {
+        _history = await _historyStore!.loadAll();
+        _recentUids = await _historyStore!.recentSongUids(
+          _selectedDate,
+          excludeWeeks: _excludeWeeks,
+        );
+      } catch (_) {
+        // Corrupted/unreadable history must not block app startup.
+        _history = const [];
+        _recentUids = const {};
+      }
 
       _isInitializing = false;
       notifyListeners();
