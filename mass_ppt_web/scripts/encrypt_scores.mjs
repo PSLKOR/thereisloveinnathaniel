@@ -5,6 +5,48 @@ import path from 'path';
 const VERIFY_PLAINTEXT = 'DONGKWANG_NATHANAEL_VAULT_V1';
 const ITERATIONS = 200000;
 
+// The vault password must never be passed as a CLI argument: argv is
+// visible in shell history, process listings, and logs. Use the
+// VAULT_PASSWORD environment variable or the interactive/stdin prompt.
+async function readPasswordFromStdin() {
+  if (process.stdin.isTTY) {
+    process.stderr.write('Vault password: ');
+    return await new Promise((resolve) => {
+      let value = '';
+      process.stdin.setRawMode(true);
+      process.stdin.resume();
+      process.stdin.setEncoding('utf8');
+      const onData = (chunk) => {
+        for (const ch of chunk) {
+          if (ch === '\n' || ch === '\r' || ch === '\u0004') {
+            process.stdin.setRawMode(false);
+            process.stdin.pause();
+            process.stdin.removeListener('data', onData);
+            process.stderr.write('\n');
+            resolve(value);
+            return;
+          }
+          if (ch === '\u0003') {
+            process.stdin.setRawMode(false);
+            process.exit(130);
+          }
+          if (ch === '\u007f' || ch === '\b') {
+            value = value.slice(0, -1);
+          } else {
+            value += ch;
+          }
+        }
+      };
+      process.stdin.on('data', onData);
+    });
+  }
+  let data = '';
+  process.stdin.setEncoding('utf8');
+  for await (const chunk of process.stdin) data += chunk;
+  // Strip only the trailing newline added by echo/pipe, keep other spaces.
+  return data.replace(/\r?\n$/, '');
+}
+
 function parseArgs(argv) {
   const args = {};
   for (let i = 2; i < argv.length; i++) {
@@ -18,17 +60,31 @@ function parseArgs(argv) {
   return args;
 }
 
-function main() {
+async function main() {
+  if (process.argv.some((a) => a === '--password' || a.startsWith('--password='))) {
+    console.error(
+      'Error: --password is no longer accepted (it leaks into shell history/process listings). ' +
+        'Set VAULT_PASSWORD in the environment or enter the password at the prompt / via stdin.',
+    );
+    process.exit(1);
+  }
   const args = parseArgs(process.argv);
   const srcDir = args.src;
   const outDir = args.out || path.resolve('public/scores');
-  const password = args.password || process.env.VAULT_PASSWORD;
   const firstPageOffset = Number(args.offset || 0); // e.g. 18 if idx_0001.jpg == p0019
 
-  if (!srcDir || !password) {
+  if (!srcDir) {
     console.error(
-      'Usage: node scripts/encrypt_scores.mjs --src <jpgDir> --out <outDir> --password <pass> [--offset 18]',
+      'Usage: node scripts/encrypt_scores.mjs --src <jpgDir> --out <outDir> [--offset 18]\n' +
+        'Password: set the VAULT_PASSWORD environment variable, or enter it at the prompt / via stdin.\n' +
+        'Never pass the password as a command-line argument.',
     );
+    process.exit(1);
+  }
+
+  const password = process.env.VAULT_PASSWORD || (await readPasswordFromStdin());
+  if (!password) {
+    console.error('Error: no vault password provided via VAULT_PASSWORD or stdin.');
     process.exit(1);
   }
 
@@ -117,4 +173,7 @@ function main() {
   );
 }
 
-main();
+main().catch((err) => {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
+});
