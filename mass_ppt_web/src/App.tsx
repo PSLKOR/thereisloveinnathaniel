@@ -144,12 +144,15 @@ export const App: React.FC = () => {
     hasVault: boolean;
     unlocked: boolean;
     totalPages: number;
+    error: string | null;
   }>({
     checking: true,
     hasVault: false,
     unlocked: false,
     totalPages: 0,
+    error: null,
   });
+  const [vaultRetry, setVaultRetry] = useState(0);
   const [pdfInfo, setPdfInfo] = useState({
     loaded: false,
     fileName: null as string | null,
@@ -203,35 +206,56 @@ export const App: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     async function initVault() {
-      const manifest = await scoreVault.loadManifest();
-      if (cancelled) return;
-      if (!manifest) {
+      setVaultState((prev) => ({ ...prev, checking: true, error: null }));
+      try {
+        // loadManifest returns null only for an intentionally absent vault
+        // (404); any other failure throws so we fail closed below.
+        const manifest = await scoreVault.loadManifest();
+        if (cancelled) return;
+        if (!manifest) {
+          setVaultState({
+            checking: false,
+            hasVault: false,
+            unlocked: false,
+            totalPages: 0,
+            error: null,
+          });
+          return;
+        }
+        const restored = await scoreVault.tryRestoreSession();
+        if (cancelled) return;
         setVaultState({
           checking: false,
-          hasVault: false,
+          hasVault: true,
+          unlocked: restored,
+          totalPages: manifest.totalPages,
+          error: null,
+        });
+      } catch (err) {
+        if (cancelled) return;
+        // Fail closed: do not open the app without the gate on error.
+        setVaultState({
+          checking: false,
+          hasVault: true,
           unlocked: false,
           totalPages: 0,
+          error:
+            err instanceof Error
+              ? err.message
+              : '암호화된 악보 보관함 정보를 불러오지 못했습니다.',
         });
-        return;
       }
-      const restored = await scoreVault.tryRestoreSession();
-      if (cancelled) return;
-      setVaultState({
-        checking: false,
-        hasVault: true,
-        unlocked: restored,
-        totalPages: manifest.totalPages,
-      });
     }
     initVault();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [vaultRetry]);
 
   // Load JSON datasets + IndexedDB assets once unlocked (or when no vault)
   useEffect(() => {
     if (vaultState.checking) return;
+    if (vaultState.error) return;
     if (vaultState.hasVault && !vaultState.unlocked) return;
     if (bundle && catalog) return;
     let cancelled = false;
@@ -320,7 +344,7 @@ export const App: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [vaultState.checking, vaultState.hasVault, vaultState.unlocked, bundle, catalog]);
+  }, [vaultState.checking, vaultState.hasVault, vaultState.unlocked, vaultState.error, bundle, catalog]);
 
   // Persist user preferences cleanly
   useEffect(() => {
@@ -558,8 +582,8 @@ export const App: React.FC = () => {
     pdfInfo.fileName,
   ]);
 
-  const handleUnlockVault = async (password: string, rememberDevice: boolean) => {
-    const ok = await scoreVault.unlockWithPassword(password, rememberDevice);
+  const handleUnlockVault = async (password: string) => {
+    const ok = await scoreVault.unlockWithPassword(password);
     if (ok) {
       clearScoreSplitCache();
       setPdfPageCache({});
@@ -1027,6 +1051,25 @@ export const App: React.FC = () => {
         }}
       >
         청년회 미사 PPT 스튜디오 보안 상태를 확인하는 중...
+      </div>
+    );
+  }
+
+  if (vaultState.error) {
+    return (
+      <div style={{ padding: 40, textAlign: 'center' }}>
+        <h2>악보 보관함을 확인할 수 없습니다</h2>
+        <p style={{ color: '#666' }}>{vaultState.error}</p>
+        <p style={{ color: '#666' }}>
+          보안을 위해 확인이 끝날 때까지 앱을 열지 않습니다.
+        </p>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => setVaultRetry((v) => v + 1)}
+        >
+          다시 시도
+        </button>
       </div>
     );
   }

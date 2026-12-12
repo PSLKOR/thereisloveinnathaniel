@@ -3,7 +3,7 @@ import { ArrowLeft, Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 
 interface PasswordGateProps {
   totalPages: number;
-  onUnlock: (password: string, rememberDevice: boolean) => Promise<boolean>;
+  onUnlock: (password: string) => Promise<boolean>;
 }
 
 export const PasswordGate: React.FC<PasswordGateProps> = ({
@@ -12,7 +12,6 @@ export const PasswordGate: React.FC<PasswordGateProps> = ({
 }) => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberDevice, setRememberDevice] = useState(true);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,7 +26,7 @@ export const PasswordGate: React.FC<PasswordGateProps> = ({
     setChecking(true);
     setError(null);
     try {
-      const ok = await onUnlock(trimmed, rememberDevice);
+      const ok = await onUnlock(trimmed);
       if (!ok) {
         setError('암호가 올바르지 않습니다. 청년회 임원진에게 암호를 확인해 주세요.');
       }
@@ -110,14 +109,10 @@ export const PasswordGate: React.FC<PasswordGateProps> = ({
             </div>
           </div>
 
-          <label className="gate-remember">
-            <input
-              type="checkbox"
-              checked={rememberDevice}
-              onChange={(e) => setRememberDevice(e.target.checked)}
-            />
-            <span>이 기기(성당 PC 등)에서 로그인 상태 유지</span>
-          </label>
+          <p className="gate-notice">
+            보안을 위해 열쇠를 기기에 저장하지 않습니다. 페이지를 새로고침하거나
+            브라우저를 닫으면 암호를 다시 입력해야 합니다.
+          </p>
 
           {error && <div className="gate-error">{error}</div>}
 

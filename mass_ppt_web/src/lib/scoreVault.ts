@@ -14,8 +14,19 @@ export interface ScoreVaultManifest {
 }
 
 const VERIFY_PLAINTEXT = 'DONGKWANG_NATHANAEL_VAULT_V1';
-const SESSION_KEY_STORAGE = 'dongkwang_ppt_vault_jwk_v1';
-const LOCAL_KEY_STORAGE = 'dongkwang_ppt_vault_jwk_persist_v1';
+// Legacy plaintext-JWK storage keys. They are only referenced so any key
+// stored by an older build is purged; keys are never written there again.
+const LEGACY_SESSION_KEY_STORAGE = 'dongkwang_ppt_vault_jwk_v1';
+const LEGACY_LOCAL_KEY_STORAGE = 'dongkwang_ppt_vault_jwk_persist_v1';
+
+function purgeLegacyStoredKey(): void {
+  try {
+    sessionStorage.removeItem(LEGACY_SESSION_KEY_STORAGE);
+    localStorage.removeItem(LEGACY_LOCAL_KEY_STORAGE);
+  } catch {
+    // Ignore storage errors in strict privacy browsers.
+  }
+}
 
 function b64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
   const bin = atob(b64);
@@ -50,16 +61,51 @@ class EncryptedScoreVault {
     return this.manifest;
   }
 
+  /**
+   * Returns the manifest, or null only when it is intentionally absent
+   * (HTTP 404: no vault deployed). Network errors, other HTTP statuses,
+   * and malformed manifests throw so callers fail closed instead of
+   * opening the app without the password gate.
+   */
   async loadManifest(): Promise<ScoreVaultManifest | null> {
     if (this.manifest) return this.manifest;
+    let res: Response;
     try {
-      const res = await fetch('./scores/manifest.json', { cache: 'no-cache' });
-      if (!res.ok) return null;
-      this.manifest = (await res.json()) as ScoreVaultManifest;
-      return this.manifest;
+      res = await fetch('./scores/manifest.json', { cache: 'no-cache' });
     } catch {
-      return null;
+      throw new Error(
+        '암호화된 악보 보관함 정보를 불러오지 못했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.',
+      );
     }
+    if (res.status === 404) return null;
+    if (!res.ok) {
+      throw new Error(
+        `암호화된 악보 보관함 정보를 불러오지 못했습니다 (HTTP ${res.status}). 잠시 후 다시 시도해 주세요.`,
+      );
+    }
+    let parsed: unknown;
+    try {
+      parsed = await res.json();
+    } catch {
+      throw new Error(
+        '암호화된 악보 보관함 정보가 손상되었습니다. 관리자에게 알려 주세요.',
+      );
+    }
+    const m = parsed as Partial<ScoreVaultManifest> | null;
+    if (
+      !m ||
+      typeof m.saltB64 !== 'string' ||
+      typeof m.verifyIvB64 !== 'string' ||
+      typeof m.verifyCipherB64 !== 'string' ||
+      typeof m.iterations !== 'number' ||
+      typeof m.totalPages !== 'number'
+    ) {
+      throw new Error(
+        '암호화된 악보 보관함 정보가 손상되었습니다. 관리자에게 알려 주세요.',
+      );
+    }
+    this.manifest = m as ScoreVaultManifest;
+    return this.manifest;
   }
 
   private async verifyKey(key: CryptoKey, manifest: ScoreVaultManifest): Promise<boolean> {
@@ -78,40 +124,17 @@ class EncryptedScoreVault {
     }
   }
 
+  /**
+   * The decryption key is held only in memory (non-extractable), so it
+   * cannot be restored after a reload. This purges any plaintext JWK left
+   * by an older build and reports whether this page session is unlocked.
+   */
   async tryRestoreSession(): Promise<boolean> {
-    const manifest = await this.loadManifest();
-    if (!manifest) return false;
-
-    const raw =
-      sessionStorage.getItem(SESSION_KEY_STORAGE) ||
-      localStorage.getItem(LOCAL_KEY_STORAGE);
-    if (!raw) return false;
-
-    try {
-      const jwk = JSON.parse(raw) as JsonWebKey;
-      const key = await crypto.subtle.importKey(
-        'jwk',
-        jwk,
-        { name: 'AES-GCM', length: 256 },
-        true,
-        ['decrypt'],
-      );
-      const ok = await this.verifyKey(key, manifest);
-      if (ok) {
-        this.cryptoKey = key;
-        return true;
-      }
-    } catch {
-      // Stale or rotated password — clear stored key
-    }
-    this.lock();
-    return false;
+    purgeLegacyStoredKey();
+    return this.isUnlocked;
   }
 
-  async unlockWithPassword(
-    password: string,
-    rememberDevice: boolean,
-  ): Promise<boolean> {
+  async unlockWithPassword(password: string): Promise<boolean> {
     const manifest = await this.loadManifest();
     if (!manifest) {
       throw new Error('암호화된 악보 보관함(manifest.json)을 찾을 수 없습니다.');
@@ -135,7 +158,9 @@ class EncryptedScoreVault {
       },
       keyMaterial,
       { name: 'AES-GCM', length: 256 },
-      true,
+      // Non-extractable: the key can never be exported (e.g. as JWK) and
+      // lives only in this page's memory.
+      false,
       ['decrypt'],
     );
 
@@ -144,19 +169,9 @@ class EncryptedScoreVault {
 
     this.cryptoKey = key;
     this.pageCache.clear();
-
-    try {
-      const jwk = await crypto.subtle.exportKey('jwk', key);
-      const serialized = JSON.stringify(jwk);
-      sessionStorage.setItem(SESSION_KEY_STORAGE, serialized);
-      if (rememberDevice) {
-        localStorage.setItem(LOCAL_KEY_STORAGE, serialized);
-      } else {
-        localStorage.removeItem(LOCAL_KEY_STORAGE);
-      }
-    } catch {
-      // Ignore storage errors in strict privacy browsers
-    }
+    // Never persist the key. Also purge any plaintext JWK an older build
+    // may have left in web storage on this device.
+    purgeLegacyStoredKey();
 
     return true;
   }
@@ -165,12 +180,7 @@ class EncryptedScoreVault {
     this.cryptoKey = null;
     this.pageCache.clear();
     this.inflight.clear();
-    try {
-      sessionStorage.removeItem(SESSION_KEY_STORAGE);
-      localStorage.removeItem(LOCAL_KEY_STORAGE);
-    } catch {
-      // ignore
-    }
+    purgeLegacyStoredKey();
   }
 
   async decryptPage(pageNumber: number): Promise<string | null> {
