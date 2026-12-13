@@ -462,7 +462,7 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
     : formatKoreanDate(config.date);
 
   // ==================== 1. 미사 전 기도 & 공지 ====================
-  const beforePresets = PRAYER_PRESETS.filter(
+  const beforePresets = config.prayers.filter(
     (p) => p.category === 'before' && config.enabledPrayersBefore.includes(p.id),
   );
 
@@ -651,19 +651,41 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
   slides.push(...buildSongSlides('communion1', config.selectedSongs.communion1, inputs));
   slides.push(...buildSongSlides('communion2', config.selectedSongs.communion2, inputs));
 
-  // 영성체 후 묵상 성화
-  slides.push(
-    ...buildOrdinarySlides('communion_art', 'eucharist', '성찬 전례', '영성체 후 묵상 성화', inputs, {
-      headerBadge: '영성체 후 묵상',
-      subtitle: day?.communionAntiphon?.body,
-    }),
+  // ==================== 5. 마침 예식 & 미사 후 기도 (Drive 원본 PPT 순서) ====================
+  // 5-1. 영성체 후 · 파견 전 기도 (Drive PPT 144~148번 위치)
+  const beforeRecessionalPresets = config.prayers.filter(
+    (p) =>
+      p.category === 'before_recessional' &&
+      config.enabledPrayersBeforeRecessional.includes(p.id),
   );
+  for (const preset of beforeRecessionalPresets) {
+    preset.slides.forEach((s, idx) => {
+      slides.push({
+        id: `prayer-pre-rec-${preset.id}-${idx}`,
+        section: 'concluding',
+        sectionLabel: '마침 예식',
+        label:
+          preset.slides.length > 1
+            ? `${preset.name} (${idx + 1}/${preset.slides.length})`
+            : preset.name,
+        kind: 'prayer',
+        contentGroup: `prayer-pre-rec:${preset.id}`,
+        headerBadge: s.title,
+        title: s.title,
+        subtitle: s.subtitle,
+        lines: s.lines,
+        footerNote: s.footerNote,
+      });
+    });
+  }
 
-  // ==================== 5. 마침 예식 & 미사 후 기도 ====================
-  const afterPresets = PRAYER_PRESETS.filter(
+  // 5-2. 파견성가 (Drive PPT 149~151번 위치 — 평화를 구하는 기도보다 앞!)
+  slides.push(...buildSongSlides('recessional', config.selectedSongs.recessional, inputs));
+
+  // 5-3. 파견 후 · 마침 기도 (Drive PPT 153~167번 위치 — 평화를 구하는 기도 등)
+  const afterPresets = config.prayers.filter(
     (p) => p.category === 'after' && config.enabledPrayersAfter.includes(p.id),
   );
-
   for (const preset of afterPresets) {
     preset.slides.forEach((s, idx) => {
       slides.push({
@@ -685,10 +707,17 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
     });
   }
 
-  // 파견성가
-  slides.push(...buildSongSlides('recessional', config.selectedSongs.recessional, inputs));
+  // 5-4. 마무리 묵상 성화 (Drive PPT 168번 위치)
+  if (config.includeEndingArt) {
+    slides.push(
+      ...buildOrdinarySlides('communion_art', 'concluding', '마침 예식', '마무리 묵상 성화', inputs, {
+        headerBadge: '마무리 묵상',
+        subtitle: day?.communionAntiphon?.body,
+      }),
+    );
+  }
 
-  // 마무리 청년회 안내
+  // 5-5. 마무리 청년회 안내 (Drive PPT 169번 위치)
   if (config.includeEndingNotice) {
     slides.push(buildNoticeSlide('notice-after', 'concluding', '마침 예식', config));
   }
@@ -698,11 +727,52 @@ export function buildSlideDeck(inputs: DeckBuildInputs): {
       ? insertCustomSlides(slides, inputs.customSlides)
       : slides;
 
+  const reordered = applyCustomSlideOrder(withCustom, config.customSlideOrder);
+
   const finalSlides = config.insertBlankBetweenContents
-    ? insertBlankSeparatorSlides(withCustom, config.blankSlideColor)
-    : withCustom;
+    ? insertBlankSeparatorSlides(reordered, config.blankSlideColor)
+    : reordered;
 
   return { slides: finalSlides, psalm, acclamation };
+}
+
+function applyCustomSlideOrder(
+  canonical: SlideModel[],
+  customOrder: string[],
+): SlideModel[] {
+  if (!customOrder || customOrder.length === 0) return canonical;
+
+  const byId = new Map<string, SlideModel>();
+  for (const s of canonical) byId.set(s.id, s);
+
+  const result: SlideModel[] = [];
+  const placed = new Set<string>();
+
+  for (const id of customOrder) {
+    const found = byId.get(id);
+    if (found && !placed.has(id)) {
+      result.push(found);
+      placed.add(id);
+    }
+  }
+
+  for (let i = 0; i < canonical.length; i++) {
+    const s = canonical[i];
+    if (placed.has(s.id)) continue;
+
+    let insertAt = result.length;
+    for (let j = i - 1; j >= 0; j--) {
+      const prevIdx = result.findIndex((r) => r.id === canonical[j].id);
+      if (prevIdx !== -1) {
+        insertAt = prevIdx + 1;
+        break;
+      }
+    }
+    result.splice(insertAt, 0, s);
+    placed.add(s.id);
+  }
+
+  return result;
 }
 
 function getSlideContentGroup(slide: SlideModel): string {

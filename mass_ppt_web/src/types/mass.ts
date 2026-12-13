@@ -122,11 +122,14 @@ export interface PrayerSlideContent {
   isNotice?: boolean;
 }
 
+export type PrayerCategory = 'before' | 'before_recessional' | 'after';
+
 export interface PrayerPreset {
   id: string;
   name: string;
-  category: 'before' | 'after';
+  category: PrayerCategory;
   defaultEnabled: boolean;
+  isCustom?: boolean;
   description?: string;
   slides: PrayerSlideContent[];
 }
@@ -251,6 +254,7 @@ export interface SavedMassDatePlan {
   acclamationOverride?: ParsedAcclamation | null;
   jejuJuboDateOverride: string | null;
   hiddenSlideIds: string[];
+  customSlideOrder?: string[];
   savedAt: number;
 }
 
@@ -293,8 +297,11 @@ export interface MassConfigState {
   selectedSongs: Record<HymnSlotKey, number | null>;
   signOfCrossSongNo: number | null;
   ordinaryComposer: string;
+  prayers: PrayerPreset[];
   enabledPrayersBefore: string[];
+  enabledPrayersBeforeRecessional: string[];
   enabledPrayersAfter: string[];
+  includeEndingArt: boolean;
   includeEndingNotice: boolean;
   insertBlankBetweenContents: boolean;
   blankSlideColor: BlankSlideColor;
@@ -308,4 +315,5 @@ export interface MassConfigState {
   notice: NoticeConfig;
   typography: TextTypographyConfig;
   hiddenSlideIds: string[];
+  customSlideOrder: string[];
 }

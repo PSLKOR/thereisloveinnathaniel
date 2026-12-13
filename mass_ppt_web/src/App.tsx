@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   BookOpen,
   CalendarDays,
   Check,
@@ -9,6 +11,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  GripVertical,
   Image as ImageIcon,
   Lock,
   Moon,
@@ -16,6 +19,7 @@ import {
   Pencil,
   Play,
   Plus,
+  RotateCcw,
   Save,
   ShieldCheck,
   Sun,
@@ -31,6 +35,7 @@ import type {
   NajunoCatalog,
   OrdinaryAssetKey,
   ParishArchive,
+  PrayerPreset,
   SavedMassDatePlan,
   SongEntry,
   StoredImageAsset,
@@ -88,6 +93,25 @@ import { TypographyPanel } from './components/TypographyPanel';
 
 type LeftTab = 'liturgy' | 'hymns' | 'assets' | 'prayers' | 'typography';
 
+function cloneDefaultPrayers(): PrayerPreset[] {
+  return JSON.parse(JSON.stringify(PRAYER_PRESETS)) as PrayerPreset[];
+}
+
+function mergePrayersWithDefaults(saved?: PrayerPreset[]): PrayerPreset[] {
+  if (!saved || !Array.isArray(saved) || saved.length === 0) {
+    return cloneDefaultPrayers();
+  }
+  const byId = new Map<string, PrayerPreset>();
+  for (const p of saved) byId.set(p.id, p);
+  const merged: PrayerPreset[] = [...saved];
+  for (const def of PRAYER_PRESETS) {
+    if (!byId.has(def.id)) {
+      merged.push(JSON.parse(JSON.stringify(def)) as PrayerPreset);
+    }
+  }
+  return merged;
+}
+
 const DEFAULT_PREFS = {
   theme: 'light' as const,
   ordinaryComposer: '신상옥',
@@ -98,17 +122,24 @@ const DEFAULT_PREFS = {
   useJejuJuboArt: true,
   creed: 'nicene' as const,
   creedDefaultMigratedV2: false,
+  prayerOrderMigratedV3: false,
+  includeEndingArt: true,
   includeEndingNotice: true,
   insertBlankBetweenContents: true,
   blankSlideColor: 'black' as BlankSlideColor,
+  prayers: cloneDefaultPrayers(),
   enabledPrayersBefore: PRAYER_PRESETS.filter(
     (p) => p.category === 'before' && p.defaultEnabled,
+  ).map((p) => p.id),
+  enabledPrayersBeforeRecessional: PRAYER_PRESETS.filter(
+    (p) => p.category === 'before_recessional' && p.defaultEnabled,
   ).map((p) => p.id),
   enabledPrayersAfter: PRAYER_PRESETS.filter(
     (p) => p.category === 'after' && p.defaultEnabled,
   ).map((p) => p.id),
   notice: DEFAULT_NOTICE_CONFIG,
   typography: DEFAULT_TYPOGRAPHY,
+  customSlideOrder: [] as string[],
 };
 
 export const App: React.FC = () => {
@@ -132,6 +163,9 @@ export const App: React.FC = () => {
   const [activeSlideId, setActiveSlideId] = useState<string | null>(null);
   const [presenting, setPresenting] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [prefsDirty, setPrefsDirty] = useState(false);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
 
@@ -179,8 +213,17 @@ export const App: React.FC = () => {
     },
     signOfCrossSongNo: savedPrefs.signOfCrossSongNo,
     ordinaryComposer: savedPrefs.ordinaryComposer,
+    prayers: savedPrefs.prayerOrderMigratedV3
+      ? mergePrayersWithDefaults(savedPrefs.prayers)
+      : cloneDefaultPrayers(),
     enabledPrayersBefore: savedPrefs.enabledPrayersBefore,
-    enabledPrayersAfter: savedPrefs.enabledPrayersAfter,
+    enabledPrayersBeforeRecessional: savedPrefs.prayerOrderMigratedV3
+      ? (savedPrefs.enabledPrayersBeforeRecessional ?? DEFAULT_PREFS.enabledPrayersBeforeRecessional)
+      : DEFAULT_PREFS.enabledPrayersBeforeRecessional,
+    enabledPrayersAfter: savedPrefs.prayerOrderMigratedV3
+      ? savedPrefs.enabledPrayersAfter
+      : DEFAULT_PREFS.enabledPrayersAfter,
+    includeEndingArt: savedPrefs.includeEndingArt ?? true,
     includeEndingNotice: savedPrefs.includeEndingNotice,
     insertBlankBetweenContents: savedPrefs.insertBlankBetweenContents ?? true,
     blankSlideColor: savedPrefs.blankSlideColor ?? 'black',
@@ -194,6 +237,7 @@ export const App: React.FC = () => {
     notice: savedPrefs.notice,
     typography: normalizeTypography(savedPrefs.typography),
     hiddenSlideIds: [],
+    customSlideOrder: savedPrefs.customSlideOrder ?? [],
   }));
 
   const notify = useCallback((msg: string) => {
@@ -319,6 +363,7 @@ export const App: React.FC = () => {
             psalmOverride: saved.psalmOverride ?? null,
             acclamationOverride: saved.acclamationOverride ?? null,
             hiddenSlideIds: saved.hiddenSlideIds ?? [],
+            customSlideOrder: saved.customSlideOrder ?? prev.customSlideOrder,
           }));
         } else {
           const initialSongs = pickDefaultSongsForDay(day, catalogRes.songs, archiveRes);
@@ -358,13 +403,18 @@ export const App: React.FC = () => {
       useJejuJuboArt: config.useJejuJuboArt,
       creed: config.creed,
       creedDefaultMigratedV2: true,
+      prayerOrderMigratedV3: true,
+      includeEndingArt: config.includeEndingArt,
       includeEndingNotice: config.includeEndingNotice,
       insertBlankBetweenContents: config.insertBlankBetweenContents,
       blankSlideColor: config.blankSlideColor,
+      prayers: config.prayers,
       enabledPrayersBefore: config.enabledPrayersBefore,
+      enabledPrayersBeforeRecessional: config.enabledPrayersBeforeRecessional,
       enabledPrayersAfter: config.enabledPrayersAfter,
       notice: config.notice,
       typography: config.typography,
+      customSlideOrder: config.customSlideOrder,
     });
   }, [
     config.theme,
@@ -375,13 +425,17 @@ export const App: React.FC = () => {
     config.scoreLinesPerSlide,
     config.useJejuJuboArt,
     config.creed,
+    config.includeEndingArt,
     config.includeEndingNotice,
     config.insertBlankBetweenContents,
     config.blankSlideColor,
+    config.prayers,
     config.enabledPrayersBefore,
+    config.enabledPrayersBeforeRecessional,
     config.enabledPrayersAfter,
     config.notice,
     config.typography,
+    config.customSlideOrder,
   ]);
 
   const songMap = useMemo(() => {
@@ -641,6 +695,7 @@ export const App: React.FC = () => {
         psalmOverride: saved.psalmOverride ?? null,
         acclamationOverride: saved.acclamationOverride ?? null,
         hiddenSlideIds: saved.hiddenSlideIds ?? [],
+        customSlideOrder: saved.customSlideOrder ?? prev.customSlideOrder,
       }));
       notify(
         `저장해 둔 ${newDate}${day ? ` (${day.liturgicalTitle})` : ''} 성가 및 미사 설정을 불러왔습니다.`,
@@ -681,6 +736,7 @@ export const App: React.FC = () => {
   );
 
   const hasUnsavedChanges = useMemo(() => {
+    if (prefsDirty) return true;
     if (!currentSavedPlan) return true;
     const sameSongs =
       currentSavedPlan.selectedSongs.entrance === config.selectedSongs.entrance &&
@@ -703,6 +759,12 @@ export const App: React.FC = () => {
       return true;
     }
     if (
+      JSON.stringify(currentSavedPlan.customSlideOrder ?? []) !==
+      JSON.stringify(config.customSlideOrder ?? [])
+    ) {
+      return true;
+    }
+    if (
       JSON.stringify(currentSavedPlan.psalmOverride ?? null) !==
       JSON.stringify(config.psalmOverride ?? null)
     ) {
@@ -721,9 +783,9 @@ export const App: React.FC = () => {
       return true;
     }
     return false;
-  }, [config, currentSavedPlan, customSongImages]);
+  }, [config, currentSavedPlan, customSongImages, prefsDirty]);
 
-  const handleSaveCurrentPlan = async () => {
+  const handleSaveCurrentPlan = useCallback(async () => {
     const plan: SavedMassDatePlan = {
       date: config.date,
       selectedSongs: { ...config.selectedSongs },
@@ -740,17 +802,42 @@ export const App: React.FC = () => {
       acclamationOverride: config.acclamationOverride ?? null,
       jejuJuboDateOverride: config.jejuJuboDateOverride ?? null,
       hiddenSlideIds: [...config.hiddenSlideIds],
+      customSlideOrder: [...config.customSlideOrder],
       savedAt: Date.now(),
     };
     const nextPlans = { ...savedPlans, [config.date]: plan };
     try {
+      savePrefs({
+        theme: config.theme,
+        ordinaryComposer: config.ordinaryComposer,
+        signOfCrossSongNo: config.signOfCrossSongNo,
+        pdfPageOffset: config.pdfPageOffset,
+        autoCropScores: config.autoCropScores,
+        scoreLinesPerSlide: config.scoreLinesPerSlide,
+        useJejuJuboArt: config.useJejuJuboArt,
+        creed: config.creed,
+        creedDefaultMigratedV2: true,
+        prayerOrderMigratedV3: true,
+        includeEndingArt: config.includeEndingArt,
+        includeEndingNotice: config.includeEndingNotice,
+        insertBlankBetweenContents: config.insertBlankBetweenContents,
+        blankSlideColor: config.blankSlideColor,
+        prayers: config.prayers,
+        enabledPrayersBefore: config.enabledPrayersBefore,
+        enabledPrayersBeforeRecessional: config.enabledPrayersBeforeRecessional,
+        enabledPrayersAfter: config.enabledPrayersAfter,
+        notice: config.notice,
+        typography: config.typography,
+        customSlideOrder: config.customSlideOrder,
+      });
       await saveAllMassPlans(nextPlans);
       setSavedPlans(nextPlans);
-      notify(`${config.date} 성가 선곡 및 미사 설정을 저장했습니다. (나갔다 들어와도 유지됩니다)`);
+      setPrefsDirty(false);
+      notify(`${config.date} 성가·기도문·슬라이드 순서를 모두 저장했습니다.`);
     } catch {
       notify('저장에 실패했습니다. 브라우저 저장 공간 권한을 확인해 주세요.');
     }
-  };
+  }, [config, customSongImages, savedPlans, notify]);
 
   const handleResetSavedPlan = async () => {
     const nextPlans = { ...savedPlans };
@@ -786,8 +873,104 @@ export const App: React.FC = () => {
     notify(`${config.date} 저장본을 초기화하고 추천곡으로 되돌렸습니다.`);
   };
 
-  const handleUpdateConfig = (patch: Partial<MassConfigState>) => {
+  const handleUpdateConfig = useCallback((patch: Partial<MassConfigState>) => {
     setConfig((prev) => ({ ...prev, ...patch }));
+    const globalKeys: Array<keyof MassConfigState> = [
+      'prayers',
+      'enabledPrayersBefore',
+      'enabledPrayersBeforeRecessional',
+      'enabledPrayersAfter',
+      'includeEndingArt',
+      'includeEndingNotice',
+      'notice',
+      'customSlideOrder',
+      'theme',
+      'ordinaryComposer',
+      'typography',
+      'insertBlankBetweenContents',
+      'blankSlideColor',
+      'scoreLinesPerSlide',
+      'useJejuJuboArt',
+      'autoCropScores',
+      'pdfPageOffset',
+    ];
+    if (globalKeys.some((k) => k in patch)) {
+      setPrefsDirty(true);
+    }
+  }, []);
+
+  const handleExportSettingsJson = () => {
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      prayers: config.prayers,
+      enabledPrayersBefore: config.enabledPrayersBefore,
+      enabledPrayersBeforeRecessional: config.enabledPrayersBeforeRecessional,
+      enabledPrayersAfter: config.enabledPrayersAfter,
+      includeEndingArt: config.includeEndingArt,
+      includeEndingNotice: config.includeEndingNotice,
+      notice: config.notice,
+      customSlideOrder: config.customSlideOrder,
+      creed: config.creed,
+      ordinaryComposer: config.ordinaryComposer,
+      theme: config.theme,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `나타나엘청년회_미사PPT설정_${config.date}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    notify('기도문·슬라이드 순서 설정 파일을 내보냈습니다.');
+  };
+
+  const handleImportSettingsJson = async (file: File) => {
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as Record<string, unknown>;
+      const patch: Partial<MassConfigState> = {};
+      if (Array.isArray(parsed.prayers)) {
+        patch.prayers = mergePrayersWithDefaults(parsed.prayers as PrayerPreset[]);
+      }
+      if (Array.isArray(parsed.enabledPrayersBefore)) {
+        patch.enabledPrayersBefore = parsed.enabledPrayersBefore as string[];
+      }
+      if (Array.isArray(parsed.enabledPrayersBeforeRecessional)) {
+        patch.enabledPrayersBeforeRecessional =
+          parsed.enabledPrayersBeforeRecessional as string[];
+      }
+      if (Array.isArray(parsed.enabledPrayersAfter)) {
+        patch.enabledPrayersAfter = parsed.enabledPrayersAfter as string[];
+      }
+      if (typeof parsed.includeEndingArt === 'boolean') {
+        patch.includeEndingArt = parsed.includeEndingArt;
+      }
+      if (typeof parsed.includeEndingNotice === 'boolean') {
+        patch.includeEndingNotice = parsed.includeEndingNotice;
+      }
+      if (parsed.notice && typeof parsed.notice === 'object') {
+        patch.notice = { ...DEFAULT_NOTICE_CONFIG, ...(parsed.notice as MassConfigState['notice']) };
+      }
+      if (Array.isArray(parsed.customSlideOrder)) {
+        patch.customSlideOrder = parsed.customSlideOrder as string[];
+      }
+      if (parsed.creed === 'nicene' || parsed.creed === 'apostles') {
+        patch.creed = parsed.creed;
+      }
+      if (typeof parsed.ordinaryComposer === 'string') {
+        patch.ordinaryComposer = parsed.ordinaryComposer;
+      }
+      if (parsed.theme === 'light' || parsed.theme === 'dark') {
+        patch.theme = parsed.theme;
+      }
+      handleUpdateConfig(patch);
+      notify('설정 파일에서 기도문·공지·슬라이드 순서를 불러왔습니다. [저장]을 눌러 확정해 주세요.');
+    } catch {
+      notify('설정 파일(.json)을 읽지 못했습니다. 올바른 파일인지 확인해 주세요.');
+    }
   };
 
   const handleUploadJejuJuboFile = async (file: File) => {
@@ -956,6 +1139,53 @@ export const App: React.FC = () => {
     [allSlides, config.hiddenSlideIds],
   );
 
+  const contentSlides = useMemo(
+    () => allSlides.filter((s) => s.kind !== 'blank'),
+    [allSlides],
+  );
+
+  const reorderContentSlides = useCallback(
+    (fromId: string, toId: string) => {
+      if (fromId === toId) return;
+      const ids = contentSlides.map((s) => s.id);
+      const fromIdx = ids.indexOf(fromId);
+      const toIdx = ids.indexOf(toId);
+      if (fromIdx < 0 || toIdx < 0) return;
+      const nextIds = [...ids];
+      const [moved] = nextIds.splice(fromIdx, 1);
+      nextIds.splice(toIdx, 0, moved);
+      handleUpdateConfig({ customSlideOrder: nextIds });
+      setActiveSlideId(fromId);
+    },
+    [contentSlides, handleUpdateConfig],
+  );
+
+  const moveContentSlideBy = useCallback(
+    (slideId: string, delta: -1 | 1) => {
+      const ids = contentSlides.map((s) => s.id);
+      const idx = ids.indexOf(slideId);
+      if (idx < 0) return;
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= ids.length) return;
+      const nextIds = [...ids];
+      const [moved] = nextIds.splice(idx, 1);
+      nextIds.splice(targetIdx, 0, moved);
+      handleUpdateConfig({ customSlideOrder: nextIds });
+      setActiveSlideId(slideId);
+    },
+    [contentSlides, handleUpdateConfig],
+  );
+
+  const handleResetSlideOrder = () => {
+    handleUpdateConfig({ customSlideOrder: [] });
+    notify('PPT 슬라이드 순서를 기본 미사 순서로 되돌렸습니다.');
+  };
+
+  const currentContentIndex = useMemo(() => {
+    if (!activeSlideId) return -1;
+    return contentSlides.findIndex((s) => s.id === activeSlideId);
+  }, [activeSlideId, contentSlides]);
+
   const selectedIndex = useMemo(() => {
     if (!activeSlideId) return 0;
     const idx = allSlides.findIndex((s) => s.id === activeSlideId);
@@ -979,10 +1209,15 @@ export const App: React.FC = () => {
     });
   };
 
-  // Studio keyboard navigation
+  // Studio keyboard navigation & Ctrl+S save
   useEffect(() => {
     if (presenting || customModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        void handleSaveCurrentPlan();
+        return;
+      }
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'ArrowRight') {
@@ -998,7 +1233,7 @@ export const App: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [allSlides, presenting, customModalOpen, selectedIndex]);
+  }, [allSlides, presenting, customModalOpen, selectedIndex, handleSaveCurrentPlan]);
 
   const handleExportPptx = async () => {
     if (activeSlides.length === 0) return;
@@ -1336,7 +1571,11 @@ export const App: React.FC = () => {
             {activeTab === 'prayers' && (
               <PrayersPanel
                 config={config}
+                hasUnsavedChanges={hasUnsavedChanges}
                 onUpdateConfig={handleUpdateConfig}
+                onSaveAll={handleSaveCurrentPlan}
+                onExportSettingsJson={handleExportSettingsJson}
+                onImportSettingsJson={handleImportSettingsJson}
               />
             )}
             {activeTab === 'typography' && (
@@ -1387,6 +1626,29 @@ export const App: React.FC = () => {
 
             {currentSlide && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                {currentSlide.kind !== 'blank' && (
+                  <>
+                    <button
+                      className="btn btn-sm"
+                      disabled={currentContentIndex <= 0}
+                      onClick={() => moveContentSlideBy(currentSlide.id, -1)}
+                      title="현재 슬라이드를 한 칸 앞으로 이동"
+                    >
+                      <ArrowUp size={12} /> 앞으로
+                    </button>
+                    <button
+                      className="btn btn-sm"
+                      disabled={
+                        currentContentIndex < 0 ||
+                        currentContentIndex >= contentSlides.length - 1
+                      }
+                      onClick={() => moveContentSlideBy(currentSlide.id, 1)}
+                      title="현재 슬라이드를 한 칸 뒤로 이동"
+                    >
+                      <ArrowDown size={12} /> 뒤로
+                    </button>
+                  </>
+                )}
                 {currentSlide.isCustom && (
                   <>
                     <button
@@ -1486,14 +1748,26 @@ export const App: React.FC = () => {
                 {activeSlides.length}/{allSlides.length}
               </span>
             </div>
-            <button
-              className="btn btn-sm"
-              style={{ padding: '3px 8px', fontSize: 11 }}
-              onClick={openAddCustomSlideModal}
-              title="임의 PPT 슬라이드 추가 창 열기"
-            >
-              <Plus size={12} /> 추가
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              {config.customSlideOrder.length > 0 && (
+                <button
+                  className="btn btn-sm"
+                  style={{ padding: '3px 7px', fontSize: 11 }}
+                  onClick={handleResetSlideOrder}
+                  title="변경한 슬라이드 순서를 기본 미사 순서로 되돌리기"
+                >
+                  <RotateCcw size={11} /> 순서 복원
+                </button>
+              )}
+              <button
+                className="btn btn-sm"
+                style={{ padding: '3px 8px', fontSize: 11 }}
+                onClick={openAddCustomSlideModal}
+                title="임의 PPT 슬라이드 추가 창 열기"
+              >
+                <Plus size={12} /> 추가
+              </button>
+            </div>
           </div>
 
           <div className="filmstrip-list">
@@ -1506,11 +1780,54 @@ export const App: React.FC = () => {
                 {group.items.map(({ slide, index }) => {
                   const hidden = config.hiddenSlideIds.includes(slide.id);
                   const active = index === selectedIndex;
+                  const isBlank = slide.kind === 'blank';
+                  const contentIdx = isBlank
+                    ? -1
+                    : contentSlides.findIndex((s) => s.id === slide.id);
+                  const isDragOver = !isBlank && dragOverId === slide.id && draggingId !== slide.id;
                   return (
-                    <button
+                    <div
                       key={slide.id}
-                      className={`film-item ${active ? 'active' : ''} ${hidden ? 'is-hidden' : ''}`}
+                      role="button"
+                      tabIndex={0}
+                      draggable={!isBlank}
+                      onDragStart={(e) => {
+                        if (isBlank) return;
+                        setDraggingId(slide.id);
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', slide.id);
+                      }}
+                      onDragOver={(e) => {
+                        if (isBlank || !draggingId || draggingId === slide.id) return;
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
+                        if (dragOverId !== slide.id) setDragOverId(slide.id);
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverId === slide.id) setDragOverId(null);
+                      }}
+                      onDrop={(e) => {
+                        if (isBlank) return;
+                        e.preventDefault();
+                        const fromId = draggingId || e.dataTransfer.getData('text/plain');
+                        if (fromId && fromId !== slide.id) {
+                          reorderContentSlides(fromId, slide.id);
+                        }
+                        setDraggingId(null);
+                        setDragOverId(null);
+                      }}
+                      onDragEnd={() => {
+                        setDraggingId(null);
+                        setDragOverId(null);
+                      }}
+                      className={`film-item ${active ? 'active' : ''} ${hidden ? 'is-hidden' : ''} ${isDragOver ? 'drag-over' : ''}`}
                       onClick={() => setActiveSlideId(slide.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setActiveSlideId(slide.id);
+                        }
+                      }}
                     >
                       <div className="film-thumb">
                         <SlideView
@@ -1520,20 +1837,61 @@ export const App: React.FC = () => {
                         />
                       </div>
                       <div className="film-meta">
-                        <span className="film-meta-label">
-                          {index + 1}. {slide.label}
-                        </span>
-                        {slide.isCustom && (
-                          <span
-                            className="badge badge-ok"
-                            style={{ fontSize: 9.5, padding: '0px 5px', flexShrink: 0 }}
-                          >
-                            추가
+                        <div className="film-meta-left">
+                          {!isBlank && (
+                            <GripVertical
+                              size={11}
+                              className="film-grip"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="film-meta-label">
+                            {index + 1}. {slide.label}
                           </span>
-                        )}
-                        {hidden && <EyeOff size={11} />}
+                        </div>
+                        <div className="film-reorder-btns">
+                          {slide.isCustom && (
+                            <span
+                              className="badge badge-ok"
+                              style={{ fontSize: 9.5, padding: '0px 5px', flexShrink: 0 }}
+                            >
+                              추가
+                            </span>
+                          )}
+                          {hidden && <EyeOff size={11} />}
+                          {!isBlank && (
+                            <>
+                              <button
+                                type="button"
+                                className="film-mini-btn"
+                                disabled={contentIdx <= 0}
+                                title="한 칸 위로"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  moveContentSlideBy(slide.id, -1);
+                                }}
+                              >
+                                <ArrowUp size={10} />
+                              </button>
+                              <button
+                                type="button"
+                                className="film-mini-btn"
+                                disabled={
+                                  contentIdx < 0 || contentIdx >= contentSlides.length - 1
+                                }
+                                title="한 칸 아래로"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  moveContentSlideBy(slide.id, 1);
+                                }}
+                              >
+                                <ArrowDown size={10} />
+                              </button>
+                            </>
+                          )}
+                        </div>
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>

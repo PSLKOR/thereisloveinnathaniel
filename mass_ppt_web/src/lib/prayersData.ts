@@ -372,12 +372,13 @@ export const PRAYER_PRESETS: PrayerPreset[] = [
     ],
   },
 
-  // ==================== 미사 후 기도 ====================
+  // ==================== 영성체 후 · 파견 전 기도 ====================
   {
     id: 'world_peace',
     name: '세상의 평화를 위한 기도 (영광송 3번)',
-    category: 'after',
-    defaultEnabled: true,
+    category: 'before_recessional',
+    defaultEnabled: false,
+    description: 'Drive 원본 PPT 144번 위치 (파견성가 앞)',
     slides: [
       {
         title: '<세상의 평화를 위한 기도>',
@@ -393,9 +394,9 @@ export const PRAYER_PRESETS: PrayerPreset[] = [
   {
     id: 'jeju_family',
     name: '제주교구 하느님 백성 가족 기도',
-    category: 'after',
-    defaultEnabled: true,
-    description: '제주교구 공동 기도문',
+    category: 'before_recessional',
+    defaultEnabled: false,
+    description: 'Drive 원본 PPT 145~148번 위치 (파견성가 앞)',
     slides: [
       {
         title: '<제주교구 하느님 백성 가족 기도>',
@@ -428,11 +429,14 @@ export const PRAYER_PRESETS: PrayerPreset[] = [
       },
     ],
   },
+
+  // ==================== 파견 후 · 미사 마무리 기도 ====================
   {
     id: 'peace_francis',
     name: '평화를 구하는 기도 (성 프란치스코)',
     category: 'after',
-    defaultEnabled: false,
+    defaultEnabled: true,
+    description: 'Drive 원본 PPT 153~156번 위치 (파견성가 뒤 기본 표시)',
     slides: [
       {
         title: '<평화를 구하는 기도>',
