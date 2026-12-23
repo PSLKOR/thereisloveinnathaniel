@@ -2,10 +2,20 @@
   "source": "https://www.diocesejeju.or.kr/index.php?mid=jubo_main",
   "diocese": "천주교 제주교구",
   "publication": "가톨릭제주 교구주보 1면",
-  "updatedAt": "2026-12-23T03:19:12.732156+00:00",
-  "count": 16,
-  "latestDate": "2026-12-20",
+  "updatedAt": "2026-12-23T14:59:38.140983+00:00",
+  "count": 17,
+  "latestDate": "2026-12-27",
   "entries": {
+    "2026-12-27": {
+      "date": "2026-12-27",
+      "title": "26.12.27. 예수, 마리아, 요셉의 성가정 축일(가정 성화 주간)",
+      "documentSrl": "87776",
+      "postUrl": "https://www.diocesejeju.or.kr/jubo_main/87776",
+      "imagePath": "./data/jeju_jubo/2026-12-27.jpg",
+      "width": 1600,
+      "height": 1270,
+      "syncedAt": "2026-12-23T14:59:38.140278+00:00"
+    },
     "2026-12-20": {
       "date": "2026-12-20",
       "title": "26.12.20. 대림 제4주일",
