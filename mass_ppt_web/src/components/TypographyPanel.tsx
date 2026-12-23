@@ -209,6 +209,8 @@ export const TypographyPanel: React.FC<TypographyPanelProps> = ({
               preset.values.letterSpacingPt === typo.letterSpacingPt &&
               preset.values.paraGapPt === typo.paraGapPt &&
               preset.values.titleSizePt === typo.titleSizePt;
+            const sampleSize = Math.round(((preset.values.fontSizePt ?? 28) / 28) * 14);
+            const sampleTrack = `${((preset.values.letterSpacingPt ?? 0) * 0.45).toFixed(2)}px`;
             return (
               <button
                 key={preset.id}
@@ -217,6 +219,12 @@ export const TypographyPanel: React.FC<TypographyPanelProps> = ({
                 onClick={() => onUpdateTypography(preset.values)}
               >
                 <span className="typo-preset-name">{preset.label}</span>
+                <span
+                  className="typo-preset-sample"
+                  style={{ fontSize: sampleSize, letterSpacing: sampleTrack }}
+                >
+                  가나다 아멘
+                </span>
                 <span className="typo-preset-desc">{preset.description}</span>
               </button>
             );
@@ -304,33 +312,41 @@ export const TypographyPanel: React.FC<TypographyPanelProps> = ({
         />
 
         <label className="toggle-row" style={{ cursor: 'pointer' }}>
-          <div>
+          <div style={{ minWidth: 0 }}>
             <div className="toggle-row-title">화답송 · 복음 환호송에도 함께 적용</div>
             <div className="toggle-row-sub">
               기도문·신경·부속가 외에 화답송·복음 환호송 글자에도 동일 적용
             </div>
           </div>
-          <input
-            type="checkbox"
-            checked={typo.applyToLiturgicalReadings}
-            onChange={(e) =>
-              onUpdateTypography({ applyToLiturgicalReadings: e.target.checked })
-            }
-          />
+          <span className="switch-control">
+            <input
+              type="checkbox"
+              className="switch-input"
+              checked={typo.applyToLiturgicalReadings}
+              onChange={(e) =>
+                onUpdateTypography({ applyToLiturgicalReadings: e.target.checked })
+              }
+            />
+            <span className="switch-track" />
+          </span>
         </label>
 
         <label className="toggle-row" style={{ cursor: 'pointer' }}>
-          <div>
+          <div style={{ minWidth: 0 }}>
             <div className="toggle-row-title">상자 넘침 시 자동 축소</div>
             <div className="toggle-row-sub">
               글자를 크게 키웠을 때 화면을 벗어나는 장만 자동으로 2pt씩 축소
             </div>
           </div>
-          <input
-            type="checkbox"
-            checked={typo.autoFitOverflow}
-            onChange={(e) => onUpdateTypography({ autoFitOverflow: e.target.checked })}
-          />
+          <span className="switch-control">
+            <input
+              type="checkbox"
+              className="switch-input"
+              checked={typo.autoFitOverflow}
+              onChange={(e) => onUpdateTypography({ autoFitOverflow: e.target.checked })}
+            />
+            <span className="switch-track" />
+          </span>
         </label>
       </div>
 
