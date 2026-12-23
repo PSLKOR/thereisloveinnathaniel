@@ -432,13 +432,22 @@ export const CustomSlideModal: React.FC<CustomSlideModalProps> = ({
                   <option value="section:eucharist">성찬 전례 끝</option>
                   <option value="end">맨 마지막 (마침 예식 끝)</option>
                 </optgroup>
-                <optgroup label="특정 슬라이드 바로 뒤에 삽입">
-                  {anchorOptions.map((s, idx) => (
-                    <option key={s.id} value={`after:${s.id}`}>
-                      {idx + 1}번 · [{s.sectionLabel}] {s.label} 뒤
-                    </option>
-                  ))}
-                </optgroup>
+                {Array.from(
+                  anchorOptions.reduce((acc, s, idx) => {
+                    const list = acc.get(s.sectionLabel) ?? [];
+                    list.push({ slide: s, num: idx + 1 });
+                    acc.set(s.sectionLabel, list);
+                    return acc;
+                  }, new Map<string, Array<{ slide: SlideModel; num: number }>>()),
+                ).map(([secLabel, entries]) => (
+                  <optgroup key={secLabel} label={`${secLabel} — 슬라이드 뒤`}>
+                    {entries.map(({ slide: s, num }) => (
+                      <option key={s.id} value={`after:${s.id}`}>
+                        {num}번 · {s.label} 뒤
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
               </select>
             </div>
 

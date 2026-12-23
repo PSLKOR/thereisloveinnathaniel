@@ -13,6 +13,8 @@ import {
   FileText,
   GripVertical,
   Image as ImageIcon,
+  LayoutGrid,
+  List,
   Lock,
   Moon,
   Music,
@@ -21,10 +23,12 @@ import {
   Plus,
   RotateCcw,
   Save,
+  Search,
   ShieldCheck,
   Sun,
   Trash2,
   Type,
+  X,
 } from 'lucide-react';
 import type {
   BlankSlideColor,
@@ -32,11 +36,13 @@ import type {
   DailyMassBundle,
   HymnSlotKey,
   MassConfigState,
+  MassSectionKey,
   NajunoCatalog,
   OrdinaryAssetKey,
   ParishArchive,
   PrayerPreset,
   SavedMassDatePlan,
+  SlideLayoutKind,
   SongEntry,
   StoredImageAsset,
   TextTypographyConfig,
@@ -142,6 +148,28 @@ const DEFAULT_PREFS = {
   customSlideOrder: [] as string[],
 };
 
+const SLIDE_KIND_LABELS: Record<SlideLayoutKind, string> = {
+  score: '악보',
+  prayer: '기도',
+  creed: '신경',
+  sequence: '부속가',
+  psalm: '화답송',
+  acclamation: '환호송',
+  image_full: '성화',
+  notice: '안내',
+  blank: '공백',
+};
+
+const FILM_SECTION_FILTERS: Array<{ key: 'all' | MassSectionKey | 'hidden'; label: string }> = [
+  { key: 'all', label: '전체' },
+  { key: 'before', label: '미사 전' },
+  { key: 'introductory', label: '시작' },
+  { key: 'word', label: '말씀' },
+  { key: 'eucharist', label: '성찬' },
+  { key: 'concluding', label: '마침' },
+  { key: 'hidden', label: '숨김' },
+];
+
 export const App: React.FC = () => {
   const [bundle, setBundle] = useState<DailyMassBundle | null>(null);
   const [catalog, setCatalog] = useState<NajunoCatalog | null>(null);
@@ -161,6 +189,11 @@ export const App: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<LeftTab>('liturgy');
   const [activeSlideId, setActiveSlideId] = useState<string | null>(null);
+  const [filmQuery, setFilmQuery] = useState('');
+  const [filmSection, setFilmSection] = useState<'all' | MassSectionKey | 'hidden'>('all');
+  const [hideBlanksInFilmstrip, setHideBlanksInFilmstrip] = useState(true);
+  const [filmViewMode, setFilmViewMode] = useState<'thumbs' | 'list'>('list');
+  const activeFilmItemRef = useRef<HTMLDivElement | null>(null);
   const [presenting, setPresenting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [prefsDirty, setPrefsDirty] = useState(false);
@@ -1258,10 +1291,52 @@ export const App: React.FC = () => {
     }
   };
 
-  // Group slides by section for filmstrip
+  // Auto-scroll the active item into view in the right filmstrip
+  useEffect(() => {
+    activeFilmItemRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [activeSlideId, filmViewMode]);
+
+  const handlePreviewPrayer = useCallback(
+    (prayerId: string) => {
+      const target = allSlides.find((s) => s.contentGroup?.endsWith(`:${prayerId}`));
+      if (target) {
+        setActiveSlideId(target.id);
+      } else {
+        notify('이 기도문 슬라이드를 현재 덱에서 찾지 못했습니다.');
+      }
+    },
+    [allSlides, notify],
+  );
+
+  // Filter & group slides by section for filmstrip
+  const filteredFilmItems = useMemo(() => {
+    const q = filmQuery.trim().toLowerCase();
+    return allSlides
+      .map((slide, index) => ({ slide, index }))
+      .filter(({ slide, index }) => {
+        if (hideBlanksInFilmstrip && slide.kind === 'blank' && filmSection !== 'hidden') {
+          return false;
+        }
+        if (filmSection === 'hidden') {
+          if (!config.hiddenSlideIds.includes(slide.id)) return false;
+        } else if (filmSection !== 'all') {
+          if (slide.section !== filmSection) return false;
+        }
+        if (!q) return true;
+        return (
+          String(index + 1).includes(q) ||
+          slide.label.toLowerCase().includes(q) ||
+          slide.sectionLabel.toLowerCase().includes(q) ||
+          (slide.songNo ? String(slide.songNo).includes(q) : false) ||
+          (slide.songTitle?.toLowerCase().includes(q) ?? false) ||
+          (SLIDE_KIND_LABELS[slide.kind] ?? '').includes(q)
+        );
+      });
+  }, [allSlides, config.hiddenSlideIds, filmQuery, filmSection, hideBlanksInFilmstrip]);
+
   const groupedSections = useMemo(() => {
     const groups: Array<{ sectionLabel: string; items: Array<{ slide: (typeof allSlides)[0]; index: number }> }> = [];
-    allSlides.forEach((slide, index) => {
+    filteredFilmItems.forEach(({ slide, index }) => {
       const last = groups[groups.length - 1];
       if (!last || last.sectionLabel !== slide.sectionLabel) {
         groups.push({ sectionLabel: slide.sectionLabel, items: [{ slide, index }] });
@@ -1270,7 +1345,7 @@ export const App: React.FC = () => {
       }
     });
     return groups;
-  }, [allSlides]);
+  }, [filteredFilmItems]);
 
   if (vaultState.checking) {
     return (
@@ -1382,9 +1457,10 @@ export const App: React.FC = () => {
 
         <div className="topbar-actions">
           <button
+            type="button"
             className={`btn btn-sm ${currentSavedPlan && !hasUnsavedChanges ? '' : 'btn-dark'}`}
             onClick={handleSaveCurrentPlan}
-            title="현재 날짜의 성가 선곡 및 미사 설정을 브라우저에 저장"
+            title="현재 날짜의 성가 선곡 및 미사 설정을 브라우저에 저장 (Ctrl+S)"
           >
             {currentSavedPlan && !hasUnsavedChanges ? (
               <>
@@ -1398,32 +1474,39 @@ export const App: React.FC = () => {
           </button>
 
           <button
+            type="button"
             className="btn btn-sm"
             onClick={openAddCustomSlideModal}
             title="텍스트·이미지·악보 슬라이드를 임의로 추가"
           >
-            <Plus size={14} /> 슬라이드 추가
+            <Plus size={14} /> 추가
             {customSlides.length > 0 ? ` (${customSlides.length})` : ''}
           </button>
 
           <button
+            type="button"
             className="btn btn-sm"
             onClick={() => setActiveTab('hymns')}
-            title="악보 연결 상태"
+            title={
+              vaultState.unlocked && !pdfInfo.loaded
+                ? `암호화된 내장 악보 ${vaultState.totalPages}쪽 연결됨`
+                : '악보 PDF 연결 상태'
+            }
           >
             {vaultState.unlocked && !pdfInfo.loaded ? (
               <>
-                <ShieldCheck size={14} /> 내장 악보 ({vaultState.totalPages}p)
+                <ShieldCheck size={14} /> 악보 {vaultState.totalPages}p
               </>
             ) : (
               <>
-                <FileText size={14} /> {pdfInfo.loaded ? 'PDF 연결됨' : 'PDF 연결'}
+                <FileText size={14} /> {pdfInfo.loaded ? 'PDF 연결' : 'PDF'}
               </>
             )}
           </button>
 
           {vaultState.hasVault && vaultState.unlocked && (
             <button
+              type="button"
               className="btn btn-sm"
               onClick={handleLockVault}
               title="잠금 (공용 PC 사용 후 잠그기)"
@@ -1433,28 +1516,31 @@ export const App: React.FC = () => {
           )}
 
           <button
+            type="button"
             className="btn btn-sm"
             onClick={() =>
               handleUpdateConfig({
                 theme: config.theme === 'light' ? 'dark' : 'light',
               })
             }
-            title="슬라이드 테마 전환 (화이트/다크)"
+            title="슬라이드 테마 전환 (밝은/어두운 화면)"
           >
             {config.theme === 'light' ? <Sun size={14} /> : <Moon size={14} />}
-            {config.theme === 'light' ? '밝은 테마' : '어두운 테마'}
+            {config.theme === 'light' ? '밝게' : '어둡게'}
           </button>
 
           <button
+            type="button"
             className="btn btn-dark"
             onClick={() => setPresenting(true)}
             disabled={activeSlides.length === 0}
             title="브라우저 전체화면 발표 (F5)"
           >
-            <Play size={14} /> 전체화면 발표
+            <Play size={14} /> 발표
           </button>
 
           <button
+            type="button"
             className="btn btn-primary"
             onClick={handleExportPptx}
             disabled={exporting || activeSlides.length === 0}
@@ -1576,6 +1662,7 @@ export const App: React.FC = () => {
                 onSaveAll={handleSaveCurrentPlan}
                 onExportSettingsJson={handleExportSettingsJson}
                 onImportSettingsJson={handleImportSettingsJson}
+                onPreviewPrayer={handlePreviewPrayer}
               />
             )}
             {activeTab === 'typography' && (
@@ -1688,8 +1775,13 @@ export const App: React.FC = () => {
             {currentSlide && (
               <div
                 className="stage-slide-frame"
-                style={{ opacity: isCurrentHidden ? 0.52 : 1 }}
+                style={{ opacity: isCurrentHidden ? 0.56 : 1 }}
               >
+                {isCurrentHidden && (
+                  <div className="stage-hidden-banner">
+                    <EyeOff size={14} /> 숨김 처리됨 · 발표·다운로드 제외
+                  </div>
+                )}
                 <SlideView
                   slide={currentSlide}
                   theme={config.theme}
@@ -1700,11 +1792,15 @@ export const App: React.FC = () => {
           </div>
 
           <div className="stage-footer">
-            <div style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
-              단축키: <strong>← / →</strong> 슬라이드 이동 · <strong>F5</strong> 전체화면 발표 · 발표 중 <strong>B</strong> 화면 끄기 / <strong>G</strong> 목차 이동
+            <div style={{ fontSize: 12.5, color: 'var(--text-subtle)', whiteSpace: 'nowrap' }}>
+              단축키: <strong>← / →</strong> 이동 · <strong>F5</strong> 발표
+              <span className="stage-shortcut-extra">
+                {' '}· 발표 중 <strong>B</strong> 끄기 / <strong>G</strong> 목차
+              </span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <button
+                type="button"
                 className="btn btn-sm"
                 disabled={selectedIndex <= 0}
                 onClick={() => {
@@ -1714,18 +1810,22 @@ export const App: React.FC = () => {
               >
                 <ChevronLeft size={14} /> 이전
               </button>
-              <span
-                style={{
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  minWidth: 66,
-                  textAlign: 'center',
-                  fontVariantNumeric: 'tabular-nums',
+              <select
+                className="select stage-jump-select"
+                aria-label="슬라이드 번호로 바로 이동"
+                value={currentSlide?.id ?? ''}
+                onChange={(e) => {
+                  if (e.target.value) setActiveSlideId(e.target.value);
                 }}
               >
-                {selectedIndex + 1} / {allSlides.length}
-              </span>
+                {allSlides.map((s, idx) => (
+                  <option key={s.id} value={s.id}>
+                    {idx + 1} / {allSlides.length} · {s.label}
+                  </option>
+                ))}
+              </select>
               <button
+                type="button"
                 className="btn btn-sm"
                 disabled={selectedIndex >= allSlides.length - 1}
                 onClick={() => {
@@ -1751,17 +1851,19 @@ export const App: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               {config.customSlideOrder.length > 0 && (
                 <button
+                  type="button"
                   className="btn btn-sm"
-                  style={{ padding: '3px 7px', fontSize: 11 }}
+                  style={{ padding: '4px 7px', fontSize: 11.5 }}
                   onClick={handleResetSlideOrder}
                   title="변경한 슬라이드 순서를 기본 미사 순서로 되돌리기"
                 >
-                  <RotateCcw size={11} /> 순서 복원
+                  <RotateCcw size={11} /> 복원
                 </button>
               )}
               <button
+                type="button"
                 className="btn btn-sm"
-                style={{ padding: '3px 8px', fontSize: 11 }}
+                style={{ padding: '4px 8px', fontSize: 11.5 }}
                 onClick={openAddCustomSlideModal}
                 title="임의 PPT 슬라이드 추가 창 열기"
               >
@@ -1770,43 +1872,137 @@ export const App: React.FC = () => {
             </div>
           </div>
 
+          <div className="filmstrip-controls">
+            <div className="film-search-wrap">
+              <Search size={14} className="film-search-icon" />
+              <input
+                type="text"
+                className="input film-search-input"
+                placeholder="번호 · 제목 · 유형 검색..."
+                value={filmQuery}
+                onChange={(e) => setFilmQuery(e.target.value)}
+                aria-label="슬라이드 검색"
+              />
+              {filmQuery && (
+                <button
+                  type="button"
+                  className="film-search-clear"
+                  onClick={() => setFilmQuery('')}
+                  aria-label="검색어 지우기"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
+            <div className="film-filter-chips" role="tablist" aria-label="미사 구역 필터">
+              {FILM_SECTION_FILTERS.map((f) => {
+                const count =
+                  f.key === 'hidden'
+                    ? config.hiddenSlideIds.length
+                    : null;
+                if (f.key === 'hidden' && count === 0 && filmSection !== 'hidden') return null;
+                return (
+                  <button
+                    key={f.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={filmSection === f.key}
+                    className={`film-chip ${filmSection === f.key ? 'active' : ''}`}
+                    onClick={() => setFilmSection(f.key)}
+                  >
+                    {f.label}
+                    {count !== null && count > 0 ? ` (${count})` : ''}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="film-view-row">
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  color: 'var(--text-muted)',
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={hideBlanksInFilmstrip}
+                  onChange={(e) => setHideBlanksInFilmstrip(e.target.checked)}
+                />
+                공백 숨기기
+              </label>
+
+              <div className="segmented" style={{ width: 'auto', padding: 2 }}>
+                <button
+                  type="button"
+                  className={`segmented-btn ${filmViewMode === 'list' ? 'active' : ''}`}
+                  style={{ padding: '4px 8px', fontSize: 11.5 }}
+                  onClick={() => setFilmViewMode('list')}
+                  title="목록 보기 (제목이 크게 보임)"
+                >
+                  <List size={12} /> 목록
+                </button>
+                <button
+                  type="button"
+                  className={`segmented-btn ${filmViewMode === 'thumbs' ? 'active' : ''}`}
+                  style={{ padding: '4px 8px', fontSize: 11.5 }}
+                  onClick={() => setFilmViewMode('thumbs')}
+                  title="썸네일 보기"
+                >
+                  <LayoutGrid size={12} /> 그림
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div className="filmstrip-list">
-            {groupedSections.map((group) => (
-              <div key={group.sectionLabel} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div className="film-section-heading">
-                  <span>{group.sectionLabel}</span>
-                  <span>{group.items.length}</span>
-                </div>
-                {group.items.map(({ slide, index }) => {
-                  const hidden = config.hiddenSlideIds.includes(slide.id);
-                  const active = index === selectedIndex;
-                  const isBlank = slide.kind === 'blank';
-                  const contentIdx = isBlank
-                    ? -1
-                    : contentSlides.findIndex((s) => s.id === slide.id);
-                  const isDragOver = !isBlank && dragOverId === slide.id && draggingId !== slide.id;
-                  return (
-                    <div
-                      key={slide.id}
-                      role="button"
-                      tabIndex={0}
-                      draggable={!isBlank}
-                      onDragStart={(e) => {
+            {groupedSections.length === 0 ? (
+              <div style={{ padding: '24px 8px', textAlign: 'center', fontSize: 12.5, color: 'var(--text-subtle)' }}>
+                조건에 맞는 슬라이드가 없습니다.
+              </div>
+            ) : (
+              groupedSections.map((group) => (
+                <div key={group.sectionLabel} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                  <div className="film-section-heading">
+                    <span>{group.sectionLabel}</span>
+                    <span>{group.items.length}장</span>
+                  </div>
+                  {group.items.map(({ slide, index }) => {
+                    const hidden = config.hiddenSlideIds.includes(slide.id);
+                    const active = index === selectedIndex;
+                    const isBlank = slide.kind === 'blank';
+                    const contentIdx = isBlank
+                      ? -1
+                      : contentSlides.findIndex((s) => s.id === slide.id);
+                    const isDragOver = !isBlank && dragOverId === slide.id && draggingId !== slide.id;
+                    const kindLabel = SLIDE_KIND_LABELS[slide.kind] ?? '';
+
+                    const commonHandlers = {
+                      role: 'button' as const,
+                      tabIndex: 0,
+                      draggable: !isBlank,
+                      onDragStart: (e: React.DragEvent<HTMLDivElement>) => {
                         if (isBlank) return;
                         setDraggingId(slide.id);
                         e.dataTransfer.effectAllowed = 'move';
                         e.dataTransfer.setData('text/plain', slide.id);
-                      }}
-                      onDragOver={(e) => {
+                      },
+                      onDragOver: (e: React.DragEvent<HTMLDivElement>) => {
                         if (isBlank || !draggingId || draggingId === slide.id) return;
                         e.preventDefault();
                         e.dataTransfer.dropEffect = 'move';
                         if (dragOverId !== slide.id) setDragOverId(slide.id);
-                      }}
-                      onDragLeave={() => {
+                      },
+                      onDragLeave: () => {
                         if (dragOverId === slide.id) setDragOverId(null);
-                      }}
-                      onDrop={(e) => {
+                      },
+                      onDrop: (e: React.DragEvent<HTMLDivElement>) => {
                         if (isBlank) return;
                         e.preventDefault();
                         const fromId = draggingId || e.dataTransfer.getData('text/plain');
@@ -1815,52 +2011,61 @@ export const App: React.FC = () => {
                         }
                         setDraggingId(null);
                         setDragOverId(null);
-                      }}
-                      onDragEnd={() => {
+                      },
+                      onDragEnd: () => {
                         setDraggingId(null);
                         setDragOverId(null);
-                      }}
-                      className={`film-item ${active ? 'active' : ''} ${hidden ? 'is-hidden' : ''} ${isDragOver ? 'drag-over' : ''}`}
-                      onClick={() => setActiveSlideId(slide.id)}
-                      onKeyDown={(e) => {
+                      },
+                      onClick: () => setActiveSlideId(slide.id),
+                      onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setActiveSlideId(slide.id);
                         }
-                      }}
-                    >
-                      <div className="film-thumb">
-                        <SlideView
-                          slide={slide}
-                          theme={config.theme}
-                          typography={config.typography}
-                        />
-                      </div>
-                      <div className="film-meta">
-                        <div className="film-meta-left">
-                          {!isBlank && (
-                            <GripVertical
-                              size={11}
-                              className="film-grip"
-                              aria-hidden="true"
-                            />
-                          )}
-                          <span className="film-meta-label">
-                            {index + 1}. {slide.label}
-                          </span>
-                        </div>
-                        <div className="film-reorder-btns">
-                          {slide.isCustom && (
+                      },
+                    };
+
+                    if (filmViewMode === 'list') {
+                      return (
+                        <div
+                          key={slide.id}
+                          ref={active ? activeFilmItemRef : undefined}
+                          {...commonHandlers}
+                          className={`film-list-item ${active ? 'active' : ''} ${hidden ? 'is-hidden' : ''} ${isDragOver ? 'drag-over' : ''}`}
+                          title={`${index + 1}. ${slide.label} (${kindLabel})`}
+                        >
+                          <div className="film-meta-left" style={{ gap: 6 }}>
+                            {!isBlank && (
+                              <GripVertical
+                                size={12}
+                                className="film-grip"
+                                aria-hidden="true"
+                              />
+                            )}
                             <span
-                              className="badge badge-ok"
-                              style={{ fontSize: 9.5, padding: '0px 5px', flexShrink: 0 }}
+                              className="film-num"
+                              style={active ? { background: 'var(--brand-olive)', color: '#fffdf9' } : undefined}
                             >
-                              추가
+                              {index + 1}
                             </span>
-                          )}
-                          {hidden && <EyeOff size={11} />}
+                            <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                              <span className="film-meta-label" style={{ fontWeight: active ? 800 : 600 }}>
+                                {slide.label}
+                              </span>
+                              <div className="film-kind-row" style={{ justifyContent: 'flex-start' }}>
+                                <span className={`film-kind-tag kind-${slide.kind}`}>{kindLabel}</span>
+                                {slide.isCustom && (
+                                  <span className="badge badge-ok" style={{ fontSize: 10, padding: '0px 5px' }}>
+                                    추가
+                                  </span>
+                                )}
+                                {hidden && <EyeOff size={11} style={{ color: 'var(--text-subtle)' }} />}
+                              </div>
+                            </div>
+                          </div>
+
                           {!isBlank && (
-                            <>
+                            <div className="film-reorder-btns">
                               <button
                                 type="button"
                                 className="film-mini-btn"
@@ -1871,7 +2076,7 @@ export const App: React.FC = () => {
                                   moveContentSlideBy(slide.id, -1);
                                 }}
                               >
-                                <ArrowUp size={10} />
+                                <ArrowUp size={11} />
                               </button>
                               <button
                                 type="button"
@@ -1885,17 +2090,94 @@ export const App: React.FC = () => {
                                   moveContentSlideBy(slide.id, 1);
                                 }}
                               >
-                                <ArrowDown size={10} />
+                                <ArrowDown size={11} />
                               </button>
-                            </>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={slide.id}
+                        ref={active ? activeFilmItemRef : undefined}
+                        {...commonHandlers}
+                        className={`film-item ${active ? 'active' : ''} ${hidden ? 'is-hidden' : ''} ${isDragOver ? 'drag-over' : ''}`}
+                      >
+                        <div className="film-thumb">
+                          <SlideView
+                            slide={slide}
+                            theme={config.theme}
+                            typography={config.typography}
+                          />
+                        </div>
+                        <div className="film-meta">
+                          <div className="film-meta-left">
+                            {!isBlank && (
+                              <GripVertical
+                                size={12}
+                                className="film-grip"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span className="film-num">{index + 1}</span>
+                            <span className="film-meta-label" title={slide.label}>
+                              {slide.label}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="film-kind-row">
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            <span className={`film-kind-tag kind-${slide.kind}`}>{kindLabel}</span>
+                            {slide.isCustom && (
+                              <span
+                                className="badge badge-ok"
+                                style={{ fontSize: 10, padding: '0px 5px', flexShrink: 0 }}
+                              >
+                                추가
+                              </span>
+                            )}
+                            {hidden && <EyeOff size={12} style={{ color: 'var(--text-subtle)' }} />}
+                          </div>
+
+                          {!isBlank && (
+                            <div className="film-reorder-btns">
+                              <button
+                                type="button"
+                                className="film-mini-btn"
+                                disabled={contentIdx <= 0}
+                                title="한 칸 위로"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  moveContentSlideBy(slide.id, -1);
+                                }}
+                              >
+                                <ArrowUp size={11} />
+                              </button>
+                              <button
+                                type="button"
+                                className="film-mini-btn"
+                                disabled={
+                                  contentIdx < 0 || contentIdx >= contentSlides.length - 1
+                                }
+                                title="한 칸 아래로"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  moveContentSlideBy(slide.id, 1);
+                                }}
+                              >
+                                <ArrowDown size={11} />
+                              </button>
+                            </div>
                           )}
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
+                    );
+                  })}
+                </div>
+              ))
+            )}
           </div>
         </aside>
       </div>

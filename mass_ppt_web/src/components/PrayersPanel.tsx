@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import {
   BookOpen,
   Download,
+  Eye,
   Megaphone,
   Pencil,
   Plus,
@@ -27,6 +28,7 @@ interface PrayersPanelProps {
   onSaveAll: () => void;
   onExportSettingsJson: () => void;
   onImportSettingsJson: (file: File) => void;
+  onPreviewPrayer?: (prayerId: string) => void;
 }
 
 const CATEGORY_META: Array<{
@@ -94,6 +96,7 @@ export const PrayersPanel: React.FC<PrayersPanelProps> = ({
   onSaveAll,
   onExportSettingsJson,
   onImportSettingsJson,
+  onPreviewPrayer,
 }) => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
@@ -260,21 +263,31 @@ export const PrayersPanel: React.FC<PrayersPanelProps> = ({
                     <label
                       style={{
                         display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: 8,
+                        alignItems: 'center',
+                        gap: 10,
                         cursor: 'pointer',
                         flex: 1,
                         minWidth: 0,
                       }}
                     >
-                      <input
-                        type="checkbox"
-                        style={{ marginTop: 2 }}
-                        checked={checked}
-                        onChange={() => togglePrayer(cat.key, p.id)}
-                      />
+                      <span className="switch-control">
+                        <input
+                          type="checkbox"
+                          className="switch-input"
+                          checked={checked}
+                          onChange={() => togglePrayer(cat.key, p.id)}
+                        />
+                        <span className="switch-track" />
+                      </span>
                       <div style={{ minWidth: 0 }}>
-                        <div className="toggle-row-title">{p.name}</div>
+                        <div className="toggle-row-title" style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+                          <span>{p.name}</span>
+                          {!checked && (
+                            <span className="badge" style={{ fontSize: 10.5, padding: '0px 6px' }}>
+                              숨김
+                            </span>
+                          )}
+                        </div>
                         <div className="toggle-row-sub">
                           {p.slides.length}장
                           {p.description ? ` · ${p.description}` : ''}
@@ -282,14 +295,28 @@ export const PrayersPanel: React.FC<PrayersPanelProps> = ({
                       </div>
                     </label>
 
-                    <button
-                      className="btn btn-sm"
-                      onClick={() => setEditingId(isEditing ? null : p.id)}
-                      title="기도문 내용 편집"
-                    >
-                      {isEditing ? <X size={12} /> : <Pencil size={12} />}
-                      {isEditing ? '닫기' : '편집'}
-                    </button>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                      {checked && onPreviewPrayer && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          style={{ padding: '5px 8px' }}
+                          onClick={() => onPreviewPrayer(p.id)}
+                          title="이 기도문 슬라이드 바로 보기"
+                        >
+                          <Eye size={13} />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => setEditingId(isEditing ? null : p.id)}
+                        title="기도문 내용 편집"
+                      >
+                        {isEditing ? <X size={13} /> : <Pencil size={13} />}
+                        {isEditing ? '닫기' : '편집'}
+                      </button>
+                    </div>
                   </div>
 
                   {isEditing && (
@@ -455,27 +482,35 @@ export const PrayersPanel: React.FC<PrayersPanelProps> = ({
         </div>
 
         <label className="toggle-row" style={{ cursor: 'pointer' }}>
-          <div>
+          <div style={{ minWidth: 0 }}>
             <div className="toggle-row-title">마무리 묵상 성화 포함</div>
             <div className="toggle-row-sub">Drive 원본 PPT 168번 위치 (파견 후 기도 뒤)</div>
           </div>
-          <input
-            type="checkbox"
-            checked={config.includeEndingArt}
-            onChange={(e) => onUpdateConfig({ includeEndingArt: e.target.checked })}
-          />
+          <span className="switch-control">
+            <input
+              type="checkbox"
+              className="switch-input"
+              checked={config.includeEndingArt}
+              onChange={(e) => onUpdateConfig({ includeEndingArt: e.target.checked })}
+            />
+            <span className="switch-track" />
+          </span>
         </label>
 
         <label className="toggle-row" style={{ cursor: 'pointer' }}>
-          <div>
+          <div style={{ minWidth: 0 }}>
             <div className="toggle-row-title">미사 마지막 청년회 모집 안내 포함</div>
             <div className="toggle-row-sub">Drive 원본 PPT 169번 위치 (맨 마지막)</div>
           </div>
-          <input
-            type="checkbox"
-            checked={config.includeEndingNotice}
-            onChange={(e) => onUpdateConfig({ includeEndingNotice: e.target.checked })}
-          />
+          <span className="switch-control">
+            <input
+              type="checkbox"
+              className="switch-input"
+              checked={config.includeEndingNotice}
+              onChange={(e) => onUpdateConfig({ includeEndingNotice: e.target.checked })}
+            />
+            <span className="switch-track" />
+          </span>
         </label>
 
         <div>
@@ -497,40 +532,42 @@ export const PrayersPanel: React.FC<PrayersPanelProps> = ({
           />
         </div>
 
-        <div>
-          <label className="field-label">대상 연령</label>
-          <input
-            className="input"
-            value={config.notice.targetAge}
-            onChange={(e) => updateNotice({ targetAge: e.target.value })}
-          />
-        </div>
+        <div className="notice-grid-2">
+          <div>
+            <label className="field-label">대상 연령</label>
+            <input
+              className="input"
+              value={config.notice.targetAge}
+              onChange={(e) => updateNotice({ targetAge: e.target.value })}
+            />
+          </div>
 
-        <div>
-          <label className="field-label">미사 시간</label>
-          <input
-            className="input"
-            value={config.notice.massTime}
-            onChange={(e) => updateNotice({ massTime: e.target.value })}
-          />
-        </div>
+          <div>
+            <label className="field-label">미사 시간</label>
+            <input
+              className="input"
+              value={config.notice.massTime}
+              onChange={(e) => updateNotice({ massTime: e.target.value })}
+            />
+          </div>
 
-        <div>
-          <label className="field-label">성가 연습</label>
-          <input
-            className="input"
-            value={config.notice.practiceTime}
-            onChange={(e) => updateNotice({ practiceTime: e.target.value })}
-          />
-        </div>
+          <div>
+            <label className="field-label">성가 연습</label>
+            <input
+              className="input"
+              value={config.notice.practiceTime}
+              onChange={(e) => updateNotice({ practiceTime: e.target.value })}
+            />
+          </div>
 
-        <div>
-          <label className="field-label">문의처</label>
-          <input
-            className="input"
-            value={config.notice.contact}
-            onChange={(e) => updateNotice({ contact: e.target.value })}
-          />
+          <div>
+            <label className="field-label">문의처</label>
+            <input
+              className="input"
+              value={config.notice.contact}
+              onChange={(e) => updateNotice({ contact: e.target.value })}
+            />
+          </div>
         </div>
       </div>
 

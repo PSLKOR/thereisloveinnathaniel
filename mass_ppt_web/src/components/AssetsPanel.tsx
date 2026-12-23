@@ -1,6 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   FolderArchive,
   ImagePlus,
@@ -122,45 +124,35 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
       (usesBuiltInOrdinary ? builtInList![0] : null);
 
     return (
-      <div
-        key={key}
-        style={{
-          background: '#fff',
-          border: '1px solid var(--border)',
-          borderRadius: 9,
-          padding: 8,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 8,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+      <div key={key} className="asset-slot-row">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
           {thumbSrc ? (
             <img
               src={thumbSrc}
               alt={meta.label}
               style={{
-                width: 44,
-                height: 32,
+                width: 56,
+                height: 40,
                 objectFit: isArt ? 'cover' : 'contain',
                 background: '#fff',
-                borderRadius: 5,
-                border: '1px solid var(--border)',
+                borderRadius: 6,
+                border: '1px solid var(--border-strong)',
                 flexShrink: 0,
               }}
             />
           ) : (
             <div
               style={{
-                width: 44,
-                height: 32,
-                borderRadius: 5,
+                width: 56,
+                height: 40,
+                borderRadius: 6,
                 background: '#f1efe9',
+                border: '1px solid var(--border)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: 10,
+                fontSize: 11,
+                fontWeight: 600,
                 color: 'var(--text-subtle)',
                 flexShrink: 0,
               }}
@@ -169,30 +161,23 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
             </div>
           )}
 
-          <div style={{ minWidth: 0 }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
             <div
               style={{
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: 700,
                 display: 'flex',
                 alignItems: 'center',
-                gap: 4,
+                flexWrap: 'wrap',
+                gap: 5,
               }}
             >
-              <span
-                style={{
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {meta.label}
-              </span>
-              {stored && <CheckCircle2 size={12} color="#059669" />}
+              <span>{meta.label}</span>
+              {stored && <CheckCircle2 size={13} color="#059669" />}
               {usesJuboAuto && (
                 <span
                   className="badge badge-accent"
-                  style={{ fontSize: 9.5, padding: '1px 5px', flexShrink: 0 }}
+                  style={{ fontSize: 10.5, padding: '1px 6px', flexShrink: 0 }}
                 >
                   주보 자동
                 </span>
@@ -200,31 +185,23 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
               {usesBuiltInOrdinary && (
                 <span
                   className="badge badge-ok"
-                  style={{ fontSize: 9.5, padding: '1px 5px', flexShrink: 0 }}
+                  style={{ fontSize: 10.5, padding: '1px 6px', flexShrink: 0 }}
                 >
-                  본당 PPT {builtInList!.length}장
+                  본당 {builtInList!.length}장
                 </span>
               )}
             </div>
-            <div
-              style={{
-                fontSize: 10.5,
-                color: 'var(--text-subtle)',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
+            <div className="asset-slot-hint">
               {usesBuiltInOrdinary
-                ? '동광 청년회 미사 PPT 악보 기본 탑재 (직접 업로드 시 덮어쓰기)'
+                ? '기본 PPT 악보 탑재 (직접 업로드 시 덮어쓰기)'
                 : meta.hint}
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-          <label className="btn btn-sm" style={{ cursor: 'pointer' }} title="이미지 직접 업로드">
-            <ImagePlus size={12} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+          <label className="btn btn-sm" style={{ cursor: 'pointer', padding: '5px 9px' }} title="이미지 직접 업로드">
+            <ImagePlus size={13} /> {stored || usesBuiltInOrdinary ? '교체' : '올리기'}
             <input
               type="file"
               accept="image/*"
@@ -238,11 +215,13 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
           </label>
           {stored && (
             <button
+              type="button"
               className="btn btn-sm"
+              style={{ padding: '5px 7px' }}
               onClick={() => onDeleteAsset(key)}
               title="삭제"
             >
-              <Trash2 size={12} />
+              <Trash2 size={13} />
             </button>
           )}
         </div>
@@ -250,29 +229,39 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
     );
   };
 
+  const activeBulletinIndex = syncedBulletins.findIndex(
+    (b) => b.date === (jejuJuboDateOverride ?? resolvedJejuJubo?.entry.date ?? ''),
+  );
+  const canStepOlder = activeBulletinIndex >= 0 && activeBulletinIndex < syncedBulletins.length - 1;
+  const canStepNewer = activeBulletinIndex > 0;
+
   return (
     <>
       {/* 0. 제주교구 주보(<가톨릭제주>) 1면 그림 자동 연동 */}
       <div className="section-card">
         <div className="section-card-title">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <Sparkles size={14} /> 제주교구 주보 1면 성화
+            <Sparkles size={15} /> 제주교구 주보 1면 성화
           </span>
           <span className="badge badge-ok">{matchBadgeText}</span>
         </div>
 
         <label className="toggle-row" style={{ cursor: 'pointer' }}>
-          <div>
+          <div style={{ minWidth: 0 }}>
             <div className="toggle-row-title">성화 자리에 주보 1면 그림 자동 적용</div>
             <div className="toggle-row-sub">
               매주 &lt;가톨릭제주&gt; 1면 그림을 자동 크롭해 성화 슬라이드에 넣습니다
             </div>
           </div>
-          <input
-            type="checkbox"
-            checked={useJejuJuboArt}
-            onChange={(e) => onToggleJejuJuboArt(e.target.checked)}
-          />
+          <span className="switch-control">
+            <input
+              type="checkbox"
+              className="switch-input"
+              checked={useJejuJuboArt}
+              onChange={(e) => onToggleJejuJuboArt(e.target.checked)}
+            />
+            <span className="switch-track" />
+          </span>
         </label>
 
         {useJejuJuboArt &&
@@ -391,20 +380,47 @@ export const AssetsPanel: React.FC<AssetsPanelProps> = ({
         {syncedBulletins.length > 0 && !customJejuJuboArt && (
           <div>
             <label className="field-label">연동된 제주교구 주보 선택 ({syncedBulletins.length}주)</label>
-            <select
-              className="select"
-              value={jejuJuboDateOverride ?? ''}
-              onChange={(e) =>
-                onChangeJejuJuboOverride(e.target.value || null)
-              }
-            >
-              <option value="">자동 매칭 (선택한 미사 날짜 기준)</option>
-              {syncedBulletins.map((item) => (
-                <option key={item.date} value={item.date}>
-                  {item.title}
-                </option>
-              ))}
-            </select>
+            <div className="date-stepper-row">
+              <button
+                type="button"
+                className="btn date-step-btn"
+                disabled={!canStepOlder}
+                onClick={() => {
+                  const older = syncedBulletins[activeBulletinIndex + 1];
+                  if (older) onChangeJejuJuboOverride(older.date);
+                }}
+                title="이전 주보 보기"
+              >
+                <ChevronLeft size={14} />
+              </button>
+              <select
+                className="select"
+                style={{ flex: 1 }}
+                value={jejuJuboDateOverride ?? ''}
+                onChange={(e) =>
+                  onChangeJejuJuboOverride(e.target.value || null)
+                }
+              >
+                <option value="">자동 매칭 (선택한 미사 날짜 기준)</option>
+                {syncedBulletins.map((item) => (
+                  <option key={item.date} value={item.date}>
+                    {item.title}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="btn date-step-btn"
+                disabled={!canStepNewer}
+                onClick={() => {
+                  const newer = syncedBulletins[activeBulletinIndex - 1];
+                  if (newer) onChangeJejuJuboOverride(newer.date);
+                }}
+                title="다음(최신) 주보 보기"
+              >
+                <ChevronRight size={14} />
+              </button>
+            </div>
           </div>
         )}
 
