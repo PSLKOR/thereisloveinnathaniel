@@ -91,6 +91,28 @@ export function pickInitialDate(bundle: DailyMassBundle): string {
   return dates[0] ?? '2026-12-06';
 }
 
+/**
+ * Resolves the active Mass variant for dates with multiple proper Masses
+ * (e.g. Christmas Dec 25: 낮 미사 / 밤 미사 / 새벽 미사; Dec 24: 아침 / 전야 미사).
+ */
+export function resolveMassDayVariant(
+  day: DailyMassDay | null,
+  variantId?: string | null,
+): DailyMassDay | null {
+  if (!day || !day.massVariants || day.massVariants.length === 0) return day;
+  const chosen =
+    (variantId ? day.massVariants.find((v) => v.id === variantId) : undefined) ??
+    day.massVariants[0];
+  if (!chosen) return day;
+  const { id: _id, label: _label, ...fields } = chosen;
+  return {
+    ...day,
+    ...fields,
+    date: day.date,
+    massVariants: day.massVariants,
+  };
+}
+
 export interface LiturgicalRuleResult {
   includeGloria: boolean;
   gloriaReason: string;

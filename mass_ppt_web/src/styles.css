@@ -2080,6 +2080,50 @@ textarea {
   padding: 8px 10px;
 }
 
+.mass-variant-switcher {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.mass-variant-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-subtle);
+}
+
+.mass-variant-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: 6px;
+}
+
+.mass-variant-btn {
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-tint);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: center;
+}
+
+.mass-variant-btn:hover {
+  border-color: var(--liturgical);
+  color: var(--text);
+}
+
+.mass-variant-btn.active {
+  background: var(--liturgical);
+  border-color: var(--liturgical);
+  color: #ffffff;
+  box-shadow: var(--shadow-sm);
+}
+
 /* ==================== Readable Hymn Slot Cards ==================== */
 .hymn-slot-card {
   background: var(--surface);

@@ -51,6 +51,7 @@ import {
   LITURGICAL_COLORS,
   pickInitialDate,
   resolveLiturgicalRules,
+  resolveMassDayVariant,
 } from './lib/liturgyEngine';
 import { pickDefaultSongsForDay } from './lib/hymnRecommender';
 import { DEFAULT_NOTICE_CONFIG, PRAYER_PRESETS } from './lib/prayersData';
@@ -229,6 +230,7 @@ export const App: React.FC = () => {
   const savedPrefs = useMemo(() => loadSavedPrefs(DEFAULT_PREFS), []);
   const [config, setConfig] = useState<MassConfigState>(() => ({
     date: '2026-12-06',
+    massVariantId: null,
     includeGloria: false,
     autoGloria: true,
     isLentAcclamation: false,
@@ -374,15 +376,19 @@ export const App: React.FC = () => {
         setSavedPlans(storedPlans);
 
         const initialDate = pickInitialDate(bundleRes);
-        const day = bundleRes.days[initialDate] ?? null;
-        const rules = resolveLiturgicalRules(day);
+        const baseInitialDay = bundleRes.days[initialDate] ?? null;
         const saved = storedPlans[initialDate];
+        const initialVariantId =
+          saved?.massVariantId ?? baseInitialDay?.massVariants?.[0]?.id ?? null;
+        const day = resolveMassDayVariant(baseInitialDay, initialVariantId);
+        const rules = resolveLiturgicalRules(day);
 
         if (saved) {
           setCustomSongImages(saved.customSongImages ?? {});
           setConfig((prev) => ({
             ...prev,
             date: initialDate,
+            massVariantId: initialVariantId,
             includeGloria: saved.includeGloria,
             autoGloria: saved.autoGloria,
             isLentAcclamation: saved.isLentAcclamation,
@@ -403,6 +409,7 @@ export const App: React.FC = () => {
           setConfig((prev) => ({
             ...prev,
             date: initialDate,
+            massVariantId: initialVariantId,
             includeGloria: rules.includeGloria,
             autoGloria: true,
             isLentAcclamation: rules.isLentAcclamation,
@@ -479,9 +486,14 @@ export const App: React.FC = () => {
     return m;
   }, [catalog]);
 
-  const currentDay = useMemo(
+  const baseDay = useMemo(
     () => (bundle ? bundle.days[config.date] ?? null : null),
     [bundle, config.date],
+  );
+
+  const currentDay = useMemo(
+    () => resolveMassDayVariant(baseDay, config.massVariantId),
+    [baseDay, config.massVariantId],
   );
 
   // Resolve Jeju Diocese weekly bulletin (<가톨릭제주>) page-1 cover artwork for the selected Mass date
@@ -707,14 +719,18 @@ export const App: React.FC = () => {
   };
 
   const handleChangeDate = (newDate: string) => {
-    const day = bundle?.days[newDate] ?? null;
+    const rawDay = bundle?.days[newDate] ?? null;
     const saved = savedPlans[newDate];
+    const nextVariantId =
+      saved?.massVariantId ?? rawDay?.massVariants?.[0]?.id ?? null;
+    const day = resolveMassDayVariant(rawDay, nextVariantId);
 
     if (saved) {
       setCustomSongImages(saved.customSongImages ?? {});
       setConfig((prev) => ({
         ...prev,
         date: newDate,
+        massVariantId: nextVariantId,
         includeGloria: saved.includeGloria,
         autoGloria: saved.autoGloria,
         isLentAcclamation: saved.isLentAcclamation,
@@ -745,6 +761,7 @@ export const App: React.FC = () => {
     setConfig((prev) => ({
       ...prev,
       date: newDate,
+      massVariantId: nextVariantId,
       includeGloria: rules.includeGloria,
       autoGloria: true,
       isLentAcclamation: rules.isLentAcclamation,
@@ -759,6 +776,26 @@ export const App: React.FC = () => {
     }));
     if (day) {
       notify(`${day.liturgicalTitle} 전례 내용으로 자동 전환했습니다.`);
+    }
+  };
+
+  const handleChangeMassVariant = (variantId: string) => {
+    if (!baseDay?.massVariants || baseDay.massVariants.length === 0) return;
+    const nextDay = resolveMassDayVariant(baseDay, variantId);
+    const rules = resolveLiturgicalRules(nextDay);
+    setConfig((prev) => ({
+      ...prev,
+      massVariantId: variantId,
+      includeGloria: prev.autoGloria ? rules.includeGloria : prev.includeGloria,
+      isLentAcclamation: prev.autoLentAcclamation
+        ? rules.isLentAcclamation
+        : prev.isLentAcclamation,
+      sequence: prev.autoSequence ? rules.sequence : prev.sequence,
+      psalmOverride: null,
+      acclamationOverride: null,
+    }));
+    if (nextDay) {
+      notify(`${nextDay.liturgicalTitle} 전례 내용으로 전환했습니다.`);
     }
   };
 
@@ -778,6 +815,9 @@ export const App: React.FC = () => {
       currentSavedPlan.selectedSongs.communion2 === config.selectedSongs.communion2 &&
       currentSavedPlan.selectedSongs.recessional === config.selectedSongs.recessional;
     if (!sameSongs) return true;
+    if ((currentSavedPlan.massVariantId ?? null) !== (config.massVariantId ?? null)) {
+      return true;
+    }
     if (currentSavedPlan.includeGloria !== config.includeGloria) return true;
     if (currentSavedPlan.isLentAcclamation !== config.isLentAcclamation) return true;
     if (currentSavedPlan.sequence !== config.sequence) return true;
@@ -821,6 +861,7 @@ export const App: React.FC = () => {
   const handleSaveCurrentPlan = useCallback(async () => {
     const plan: SavedMassDatePlan = {
       date: config.date,
+      massVariantId: config.massVariantId ?? null,
       selectedSongs: { ...config.selectedSongs },
       customSongImages: { ...customSongImages },
       signOfCrossSongNo: config.signOfCrossSongNo,
@@ -882,7 +923,9 @@ export const App: React.FC = () => {
     }
     setSavedPlans(nextPlans);
 
-    const day = bundle?.days[config.date] ?? null;
+    const rawDay = bundle?.days[config.date] ?? null;
+    const defaultVariantId = rawDay?.massVariants?.[0]?.id ?? null;
+    const day = resolveMassDayVariant(rawDay, defaultVariantId);
     const rules = resolveLiturgicalRules(day);
     const nextSongs = catalog
       ? pickDefaultSongsForDay(day, catalog.songs, archive)
@@ -891,6 +934,7 @@ export const App: React.FC = () => {
     setCustomSongImages({});
     setConfig((prev) => ({
       ...prev,
+      massVariantId: defaultVariantId,
       includeGloria: rules.includeGloria,
       autoGloria: true,
       isLentAcclamation: rules.isLentAcclamation,
@@ -1603,6 +1647,7 @@ export const App: React.FC = () => {
                 acclamation={acclamation}
                 savedPlanDates={savedPlanDates}
                 onChangeDate={handleChangeDate}
+                onChangeMassVariant={handleChangeMassVariant}
                 onUpdateConfig={handleUpdateConfig}
               />
             )}

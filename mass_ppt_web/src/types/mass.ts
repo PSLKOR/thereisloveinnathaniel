@@ -18,12 +18,14 @@ export interface MassReadingSlot {
   body: string;
 }
 
-export interface DailyMassDay {
-  date: string;
+export interface DailyMassVariant {
+  id: string;
+  label: string;
   liturgicalTitle: string;
   season: LiturgicalSeason;
   color: LiturgicalColor;
   rank: LiturgicalRank;
+  isSolemnity?: boolean;
   subtitle?: string;
   entranceAntiphon?: MassReadingSlot;
   collectPrayer?: string;
@@ -36,6 +38,28 @@ export interface DailyMassDay {
   communionAntiphon?: MassReadingSlot;
   prayerAfterCommunion?: string;
   extractedThemes?: string[];
+}
+
+export interface DailyMassDay {
+  date: string;
+  liturgicalTitle: string;
+  season: LiturgicalSeason;
+  color: LiturgicalColor;
+  rank: LiturgicalRank;
+  isSolemnity?: boolean;
+  subtitle?: string;
+  entranceAntiphon?: MassReadingSlot;
+  collectPrayer?: string;
+  firstReading?: MassReadingSlot;
+  responsorialPsalm?: MassReadingSlot;
+  secondReading?: MassReadingSlot;
+  gospelAcclamation?: MassReadingSlot;
+  gospel?: MassReadingSlot;
+  prayerOverOfferings?: string;
+  communionAntiphon?: MassReadingSlot;
+  prayerAfterCommunion?: string;
+  extractedThemes?: string[];
+  massVariants?: DailyMassVariant[];
 }
 
 export interface DailyMassBundle {
@@ -240,6 +264,7 @@ export interface CustomSlideItem {
 
 export interface SavedMassDatePlan {
   date: string;
+  massVariantId?: string | null;
   selectedSongs: Record<HymnSlotKey, number | null>;
   customSongImages: Record<string, string>;
   signOfCrossSongNo: number | null;
@@ -286,6 +311,7 @@ export interface TextTypographyConfig {
 
 export interface MassConfigState {
   date: string;
+  massVariantId: string | null;
   includeGloria: boolean;
   autoGloria: boolean;
   isLentAcclamation: boolean;

@@ -36,6 +36,7 @@ interface LiturgyPanelProps {
   acclamation: ParsedAcclamation;
   savedPlanDates: string[];
   onChangeDate: (date: string) => void;
+  onChangeMassVariant: (variantId: string) => void;
   onUpdateConfig: (patch: Partial<MassConfigState>) => void;
 }
 
@@ -57,6 +58,7 @@ export const LiturgyPanel: React.FC<LiturgyPanelProps> = ({
   acclamation,
   savedPlanDates,
   onChangeDate,
+  onChangeMassVariant,
   onUpdateConfig,
 }) => {
   const rules = resolveLiturgicalRules(day);
@@ -267,6 +269,27 @@ export const LiturgyPanel: React.FC<LiturgyPanelProps> = ({
             <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-muted)' }}>
               {formatKoreanDate(day.date)} {day.subtitle ? `· ${day.subtitle}` : ''}
             </div>
+            {day.massVariants && day.massVariants.length > 1 && (
+              <div className="mass-variant-switcher">
+                <div className="mass-variant-label">미사 전례 선택 (화답송 · 복음 환호송 자동 전환)</div>
+                <div className="mass-variant-group">
+                  {day.massVariants.map((variant, idx) => {
+                    const activeId = config.massVariantId ?? day.massVariants![0].id;
+                    const isActive = variant.id === activeId || (!activeId && idx === 0);
+                    return (
+                      <button
+                        key={variant.id}
+                        type="button"
+                        className={`mass-variant-btn ${isActive ? 'active' : ''}`}
+                        onClick={() => onChangeMassVariant(variant.id)}
+                      >
+                        {variant.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             {day.gospel?.citation && (
               <div className="liturgy-readings">
                 <div>
