@@ -2,10 +2,20 @@
   "source": "https://www.diocesejeju.or.kr/index.php?mid=jubo_main",
   "diocese": "천주교 제주교구",
   "publication": "가톨릭제주 교구주보 1면",
-  "updatedAt": "2026-12-30T03:31:16.147368+00:00",
-  "count": 17,
-  "latestDate": "2026-12-27",
+  "updatedAt": "2026-12-30T15:20:00.458778+00:00",
+  "count": 18,
+  "latestDate": "2027-01-03",
   "entries": {
+    "2027-01-03": {
+      "date": "2027-01-03",
+      "title": "27.01.03. 주님 공현 대축일",
+      "documentSrl": "87796",
+      "postUrl": "https://www.diocesejeju.or.kr/jubo_main/87796",
+      "imagePath": "./data/jeju_jubo/2027-01-03.jpg",
+      "width": 1600,
+      "height": 1217,
+      "syncedAt": "2026-12-30T15:20:00.458200+00:00"
+    },
     "2026-12-27": {
       "date": "2026-12-27",
       "title": "26.12.27. 예수, 마리아, 요셉의 성가정 축일(가정 성화 주간)",
