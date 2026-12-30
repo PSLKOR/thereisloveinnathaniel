@@ -171,8 +171,11 @@ void main() {
       for (final slot in MassSlot.values) {
         for (final c in rec.forSlot(slot)) {
           expect(c.song.hasAlleluia, isFalse, reason: 'Alleluia forbidden in Lent: ${c.song.displayLabel}');
-          expect(c.song.themes.contains('성탄'), isFalse);
-          expect(c.song.themes.contains('부활'), isFalse);
+          expect(c.song.isChristmasCarol, isFalse);
+          expect(
+            c.song.seasonExclusive && c.song.seasons.contains(LiturgicalSeason.easter),
+            isFalse,
+          );
         }
       }
 
@@ -311,15 +314,23 @@ void main() {
       );
       final lentRec = recommender.recommend(lentMass);
       for (final slot in MassSlot.values) {
+        final isOuter = slot == MassSlot.entrance || slot == MassSlot.recessional;
         for (final c in lentRec.forSlot(slot)) {
           expect(c.song.hasForbiddenLentWord, isFalse);
-          expect(c.song.mood, isNot(SongMood.joyful));
-          expect(c.song.isLentCalmPenitential, isTrue,
-              reason: 'Lent candidate must be calm penitential/Passion/Cross: ${c.song.displayLabel}');
+          expect(c.song.isChristmasCarol, isFalse);
+          expect(
+            c.song.seasonExclusive && c.song.seasons.contains(LiturgicalSeason.easter),
+            isFalse,
+          );
+          if (isOuter) {
+            expect(c.song.mood, isNot(SongMood.joyful));
+            expect(c.song.isLentCalmPenitential, isTrue,
+                reason: 'Lent outer-slot candidate must be calm penitential/Passion/Cross: ${c.song.displayLabel}');
+          }
         }
       }
 
-      // Step 2: Advent blocks Christmas carol #101 & allows only waiting/repentance/hope
+      // Step 2: Advent blocks Christmas carol #101 & enforces waiting/repentance/hope on outer slots
       final adventMass = DailyMassClient.fromManualInput(
         date: DateTime(2026, 12, 6),
         liturgicalTitle: '대림 제2주일',
@@ -334,10 +345,13 @@ void main() {
       );
       final adventRec = recommender.recommend(adventMass);
       for (final slot in MassSlot.values) {
+        final isOuter = slot == MassSlot.entrance || slot == MassSlot.recessional;
         for (final c in adventRec.forSlot(slot)) {
           expect(c.song.isChristmasCarol, isFalse);
-          expect(c.song.isAdventAllowedTheme, isTrue,
-              reason: 'Advent candidate must match waiting/repentance/hope: ${c.song.displayLabel}');
+          if (isOuter) {
+            expect(c.song.isAdventAllowedTheme, isTrue,
+                reason: 'Advent outer-slot candidate must match waiting/repentance/hope: ${c.song.displayLabel}');
+          }
         }
       }
 
@@ -604,6 +618,117 @@ void main() {
         comm.any((c) => c.rationale.contains('파스카')),
         isTrue,
         reason: 'Ordinary Time Communion should highlight Paschal-harmonious general hymn rationale',
+      );
+    });
+  });
+
+  group('Regression Tests (Audit Fixes)', () {
+    test('DailyMassParser classifies Assumption, Baptism, Epiphany weekdays, and avoids substring false positives', () {
+      expect(
+        DailyMassParser.inferSeason('성모 승천 대축일', LiturgicalColor.white),
+        equals(LiturgicalSeason.ordinary),
+      );
+      expect(
+        DailyMassParser.inferSeason('주님 세례 축일', LiturgicalColor.white),
+        equals(LiturgicalSeason.christmas),
+      );
+      expect(
+        DailyMassParser.inferRank('주님 공현 대축일 후 월요일'),
+        equals(LiturgicalRank.weekday),
+      );
+      expect(
+        DailyMassParser.canonicalLiturgicalKey('성 요한 세례자 탄생 대축일'),
+        isNot(equals('주님 세례 축일')),
+      );
+      expect(
+        DailyMassParser.extractThemesFromText(
+          '피신하나이다 분별하여 차별하고 완전하게 안전하게 만나고 물러가라 말씀드리자',
+        ),
+        isEmpty,
+      );
+      final legitCheck = DailyMassParser.extractThemesFromText(
+        '찬송하나이다 양식을 분별하여 완전하게 만나고 물러가라',
+      );
+      expect(legitCheck, isNot(contains('일치')));
+      expect(legitCheck, isNot(contains('목자')));
+      expect(legitCheck, isNot(contains('빛')));
+      expect(legitCheck, isNot(contains('파견')));
+    });
+
+    test('repaired daily_mass_bundle.json fixes season, rank, and Easter Day Mass default', () async {
+      final bundlePath = p.join(
+        Directory.current.path,
+        'data',
+        'daily_mass_bundle.json',
+      );
+      final bundle = await DailyMassBundle.fromJsonFile(bundlePath);
+
+      final aug15 = bundle.findByDate(DateTime(2027, 8, 15))!;
+      expect(aug15.season, equals(LiturgicalSeason.ordinary));
+
+      final jan10 = bundle.findByDate(DateTime(2027, 1, 10))!;
+      expect(jan10.season, equals(LiturgicalSeason.christmas));
+
+      final jan04 = bundle.findByDate(DateTime(2027, 1, 4))!;
+      expect(jan04.rank, equals(LiturgicalRank.weekday));
+
+      final easter2027 = bundle.findByDate(DateTime(2027, 3, 28))!;
+      expect(easter2027.liturgicalTitle, contains('낮 미사'));
+      expect(easter2027.gospel.citation, contains('20,1-9'));
+    });
+
+    test('calibrated catalog & rules allow #455 in Advent and #414/#507 in Lent Communion', () {
+      const ruleEngine = LiturgicalRuleEngine();
+      final s455 = repo.findByNumber(455)!;
+      expect(s455.isChristmasCarol, isFalse);
+
+      final advent1 = DailyMassClient.fromManualInput(
+        date: DateTime(2026, 11, 29),
+        liturgicalTitle: '대림 제1주일',
+        season: LiturgicalSeason.advent,
+      );
+      expect(
+        ruleEngine.isEligible(s455, advent1, slot: MassSlot.entrance),
+        isTrue,
+      );
+
+      final lent2 = DailyMassClient.fromManualInput(
+        date: DateTime(2027, 2, 21),
+        liturgicalTitle: '사순 제2주일',
+        season: LiturgicalSeason.lent,
+      );
+      final s414 = repo.findByNumber(414)!;
+      final s507 = repo.findByNumber(507)!;
+      expect(
+        ruleEngine.isEligible(s414, lent2, slot: MassSlot.communion),
+        isTrue,
+      );
+      expect(
+        ruleEngine.isEligible(s507, lent2, slot: MassSlot.communion),
+        isTrue,
+      );
+    });
+
+    test('Pentecost (2027-05-16) prioritizes Holy Spirit hymns over #340 빈무덤', () async {
+      final bundle = await DailyMassBundle.fromJsonFile(
+        p.join(Directory.current.path, 'data', 'daily_mass_bundle.json'),
+      );
+      final archive = await ParishArchive.fromJsonFile(
+        p.join(Directory.current.path, 'data', 'parish_archive.json'),
+      );
+      final pentecost = bundle.findByDate(DateTime(2027, 5, 16))!;
+      final rec = HymnRecommender(repo, parishArchive: archive).recommend(pentecost);
+
+      expect(rec.forSlot(MassSlot.entrance).first.song.songNo, isNot(340));
+      expect(rec.forSlot(MassSlot.communion).first.song.songNo, isNot(340));
+      final pickedNos = MassSlot.values
+          .expand((s) => rec.forSlot(s))
+          .map((c) => c.song.songNo)
+          .toSet();
+      expect(
+        pickedNos.contains(377) || pickedNos.contains(279),
+        isTrue,
+        reason: 'Pentecost should surface #377 성령송가 or #279 따뜻한 성령님',
       );
     });
   });

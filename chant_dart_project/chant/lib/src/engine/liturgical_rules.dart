@@ -34,31 +34,41 @@ class LiturgicalRuleEngine {
       return false;
     }
 
-    // Step 2 — Lent: forbid '알렐루야' & '대영광송', Christmas/Easter hymns,
-    // joyful mood, and require calm penitential/Passion/Cross themes.
+    // Step 2 — Lent: forbid '알렐루야' & '대영광송', Christmas carols, and
+    // Easter-exclusive hymns across all slots. Keep stricter joyful/theme
+    // filtering for outer slots (입당/파견) while keeping 봉헌/성체 open to
+    // Gospel/meditative hymns (empirical 12-year parish rule).
+    final isOuterSlot = slot == null ||
+        slot == MassSlot.entrance ||
+        slot == MassSlot.recessional;
+
     if (mass.season == LiturgicalSeason.lent) {
       if (song.hasForbiddenLentWord) return false;
       if (song.seasonExclusive && !song.seasons.contains(LiturgicalSeason.lent)) {
         return false;
       }
-      if (song.isChristmasCarol || song.themes.contains('부활')) {
+      if (song.isChristmasCarol ||
+          (song.seasonExclusive && song.seasons.contains(LiturgicalSeason.easter))) {
         return false;
       }
-      if (song.mood == SongMood.joyful) return false;
-      if (strictSeasonalThemes && !song.isLentCalmPenitential) {
-        return false;
+      if (isOuterSlot) {
+        if (song.mood == SongMood.joyful) return false;
+        if (strictSeasonalThemes && !song.isLentCalmPenitential) {
+          return false;
+        }
       }
     }
 
     // Step 2 — Advent: forbid Christmas carols (e.g. 101/102 고요한 밤) &
-    // Easter-exclusive hymns, and allow waiting/repentance/hope themes.
+    // non-Advent exclusive hymns; apply strict waiting/repentance/hope theme
+    // filtering to outer slots (입당/파견) only.
     if (mass.season == LiturgicalSeason.advent) {
       if (song.isChristmasCarol) return false;
       if (song.seasonExclusive &&
           !song.seasons.contains(LiturgicalSeason.advent)) {
         return false;
       }
-      if (strictSeasonalThemes) {
+      if (strictSeasonalThemes && isOuterSlot) {
         final allowedForRose =
             mass.isRoseSunday && song.themes.contains('기쁨');
         if (!song.isAdventAllowedTheme && !allowedForRose) {

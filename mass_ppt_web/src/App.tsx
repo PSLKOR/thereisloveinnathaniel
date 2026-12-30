@@ -53,7 +53,10 @@ import {
   resolveLiturgicalRules,
   resolveMassDayVariant,
 } from './lib/liturgyEngine';
-import { pickDefaultSongsForDay } from './lib/hymnRecommender';
+import {
+  collectRecentSongsFromPlans,
+  pickDefaultSongsForDay,
+} from './lib/hymnRecommender';
 import { DEFAULT_NOTICE_CONFIG, PRAYER_PRESETS } from './lib/prayersData';
 import {
   DEFAULT_TYPOGRAPHY,
@@ -405,7 +408,12 @@ export const App: React.FC = () => {
             customSlideOrder: saved.customSlideOrder ?? prev.customSlideOrder,
           }));
         } else {
-          const initialSongs = pickDefaultSongsForDay(day, catalogRes.songs, archiveRes);
+          const initialSongs = pickDefaultSongsForDay(
+            day,
+            catalogRes.songs,
+            archiveRes,
+            collectRecentSongsFromPlans(storedPlans, initialDate),
+          );
           setConfig((prev) => ({
             ...prev,
             date: initialDate,
@@ -754,7 +762,12 @@ export const App: React.FC = () => {
 
     const rules = resolveLiturgicalRules(day);
     const nextSongs = catalog
-      ? pickDefaultSongsForDay(day, catalog.songs, archive)
+      ? pickDefaultSongsForDay(
+          day,
+          catalog.songs,
+          archive,
+          collectRecentSongsFromPlans(savedPlans, newDate),
+        )
       : config.selectedSongs;
 
     setCustomSongImages({});
@@ -928,7 +941,12 @@ export const App: React.FC = () => {
     const day = resolveMassDayVariant(rawDay, defaultVariantId);
     const rules = resolveLiturgicalRules(day);
     const nextSongs = catalog
-      ? pickDefaultSongsForDay(day, catalog.songs, archive)
+      ? pickDefaultSongsForDay(
+          day,
+          catalog.songs,
+          archive,
+          collectRecentSongsFromPlans(nextPlans, config.date),
+        )
       : config.selectedSongs;
 
     setCustomSongImages({});
@@ -1658,6 +1676,7 @@ export const App: React.FC = () => {
                 songMap={songMap}
                 archive={archive}
                 config={config}
+                savedPlans={savedPlans}
                 vaultInfo={{
                   unlocked: vaultState.unlocked,
                   totalPages: vaultState.totalPages,

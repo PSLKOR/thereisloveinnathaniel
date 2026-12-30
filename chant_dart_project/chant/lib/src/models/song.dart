@@ -81,13 +81,14 @@ class Song {
 
   /// True for Christmas carols / Nativity hymns forbidden during Advent.
   bool get isChristmasCarol =>
-      themes.contains('성탄') ||
       (seasonExclusive && seasons.contains(LiturgicalSeason.christmas)) ||
       title.contains('고요한 밤') ||
       title.contains('기쁘다 구주') ||
       title.contains('첫 성탄') ||
       title.contains('구유') ||
-      title.contains('성탄');
+      title.contains('성탄') ||
+      title.contains('글로리아 높으신 이의 탄생') ||
+      title.contains('작은 아기 예수님');
 
   /// True for calm penitential/Passion/Cross hymns allowed under strict Lent rules.
   bool get isLentCalmPenitential =>

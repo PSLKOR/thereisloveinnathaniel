@@ -103,12 +103,15 @@ class DailyMass {
       liturgicalTitle.contains('대림 제3주일') ||
       liturgicalTitle.contains('사순 제4주일');
 
+  /// True on Marian feasts/solemnities (천주의 성모, 성모 승천, 원죄 없이 잉태 등).
+  bool get isMarianFeast =>
+      liturgicalTitle.contains('성모') || liturgicalTitle.contains('마리아');
+
   /// True during May (성모 성월), October (묵주기도 성월), or Marian feasts.
   bool get isMarianContext =>
       date.month == 5 ||
       date.month == 10 ||
-      liturgicalTitle.contains('성모') ||
-      liturgicalTitle.contains('마리아');
+      isMarianFeast;
 
   /// True if Gloria (대영광송) is omitted (Advent/Lent Sundays except solemnities/feasts).
   bool get omitsGloria =>

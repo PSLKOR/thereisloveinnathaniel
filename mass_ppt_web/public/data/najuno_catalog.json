@@ -649,10 +649,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 65,
-        "offertory": 20,
-        "communion": 30,
-        "recessional": 95
+        "entrance": 50,
+        "offertory": 38,
+        "communion": 58,
+        "recessional": 67
       },
       "themes": [
         "파견",
@@ -687,10 +687,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 80,
-        "offertory": 25,
-        "communion": 20,
-        "recessional": 90
+        "entrance": 91,
+        "offertory": 22,
+        "communion": 21,
+        "recessional": 66
       },
       "themes": [
         "회개",
@@ -757,10 +757,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 65,
-        "offertory": 75,
-        "communion": 75,
-        "recessional": 70
+        "entrance": 53,
+        "offertory": 84,
+        "communion": 84,
+        "recessional": 81
       },
       "themes": [
         "감사",
@@ -961,10 +961,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 60,
-        "communion": 80,
-        "recessional": 65
+        "entrance": 32,
+        "offertory": 41,
+        "communion": 90,
+        "recessional": 42
       },
       "themes": [
         "믿음",
@@ -1217,10 +1217,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 88,
-        "offertory": 30,
-        "communion": 35,
-        "recessional": 55
+        "entrance": 93,
+        "offertory": 23,
+        "communion": 24,
+        "recessional": 54
       },
       "themes": [
         "믿음",
@@ -1343,10 +1343,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 60,
-        "offertory": 50,
-        "communion": 80,
-        "recessional": 35
+        "entrance": 87,
+        "offertory": 27,
+        "communion": 34,
+        "recessional": 70
       },
       "themes": [
         "십자가",
@@ -1577,10 +1577,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 90,
-        "offertory": 40,
-        "communion": 55,
-        "recessional": 65
+        "entrance": 94,
+        "offertory": 24,
+        "communion": 28,
+        "recessional": 54
       },
       "themes": [
         "기다림",
@@ -1608,9 +1608,9 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 25,
-        "offertory": 45,
-        "communion": 90,
+        "entrance": 51,
+        "offertory": 77,
+        "communion": 94,
         "recessional": 30
       },
       "themes": [
@@ -1753,10 +1753,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 50,
-        "offertory": 85,
-        "communion": 55,
-        "recessional": 75
+        "entrance": 57,
+        "offertory": 45,
+        "communion": 86,
+        "recessional": 81
       },
       "themes": [
         "십자가",
@@ -1863,16 +1863,17 @@
       "seasons": [
         "ordinary",
         "easter",
-        "lent"
+        "lent",
+        "advent"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 65,
-        "offertory": 40,
-        "communion": 80,
-        "recessional": 70
+        "entrance": 36,
+        "offertory": 48,
+        "communion": 92,
+        "recessional": 43
       },
       "themes": [
         "사랑",
@@ -1899,10 +1900,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 70,
-        "communion": 85,
-        "recessional": 45
+        "entrance": 40,
+        "offertory": 47,
+        "communion": 54,
+        "recessional": 70
       },
       "themes": [
         "사랑",
@@ -1936,10 +1937,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 80,
-        "offertory": 55,
-        "communion": 45,
-        "recessional": 75
+        "entrance": 50,
+        "offertory": 27,
+        "communion": 25,
+        "recessional": 91
       },
       "themes": [
         "사랑",
@@ -1969,10 +1970,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 50,
-        "offertory": 60,
-        "communion": 75,
-        "recessional": 65
+        "entrance": 35,
+        "offertory": 39,
+        "communion": 86,
+        "recessional": 42
       },
       "themes": [
         "빛",
@@ -2181,15 +2182,14 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 25,
-        "communion": 85,
-        "recessional": 70
+        "entrance": 72,
+        "offertory": 27,
+        "communion": 61,
+        "recessional": 67
       },
       "themes": [
         "사랑",
         "일치",
-        "생명의 빵",
         "봉헌"
       ],
       "mood": "solemn",
@@ -2289,10 +2289,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 85,
-        "offertory": 50,
-        "communion": 50,
-        "recessional": 80
+        "entrance": 43,
+        "offertory": 57,
+        "communion": 81,
+        "recessional": 78
       },
       "themes": [
         "희망",
@@ -2330,10 +2330,10 @@
       "hasAlleluia": true,
       "isMarian": false,
       "slotScores": {
-        "entrance": 85,
-        "offertory": 45,
-        "communion": 50,
-        "recessional": 80
+        "entrance": 54,
+        "offertory": 73,
+        "communion": 57,
+        "recessional": 88
       },
       "themes": [
         "빛",
@@ -2362,10 +2362,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 75,
-        "offertory": 60,
-        "communion": 60,
-        "recessional": 80
+        "entrance": 46,
+        "offertory": 53,
+        "communion": 67,
+        "recessional": 89
       },
       "themes": [
         "희망",
@@ -2403,10 +2403,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 65,
-        "offertory": 75,
-        "communion": 75,
-        "recessional": 85
+        "entrance": 34,
+        "offertory": 64,
+        "communion": 46,
+        "recessional": 92
       },
       "themes": [
         "사랑",
@@ -2433,10 +2433,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 80,
-        "offertory": 55,
-        "communion": 55,
-        "recessional": 80
+        "entrance": 92,
+        "offertory": 28,
+        "communion": 28,
+        "recessional": 87
       },
       "themes": [
         "일치",
@@ -2495,9 +2495,9 @@
       "isMarian": false,
       "slotScores": {
         "entrance": 95,
-        "offertory": 45,
-        "communion": 40,
-        "recessional": 85
+        "offertory": 43,
+        "communion": 54,
+        "recessional": 68
       },
       "themes": [
         "성탄",
@@ -2525,10 +2525,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 90,
-        "offertory": 45,
-        "communion": 35,
-        "recessional": 65
+        "entrance": 63,
+        "offertory": 37,
+        "communion": 31,
+        "recessional": 78
       },
       "themes": [
         "기다림",
@@ -2555,10 +2555,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 70,
-        "offertory": 50,
-        "communion": 55,
-        "recessional": 85
+        "entrance": 31,
+        "offertory": 64,
+        "communion": 65,
+        "recessional": 93
       },
       "themes": [
         "일치",
@@ -2657,10 +2657,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 95,
-        "offertory": 20,
-        "communion": 20,
-        "recessional": 90
+        "entrance": 86,
+        "offertory": 21,
+        "communion": 21,
+        "recessional": 94
       },
       "themes": [
         "성탄",
@@ -2933,10 +2933,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 55,
-        "communion": 75,
-        "recessional": 80
+        "entrance": 62,
+        "offertory": 37,
+        "communion": 73,
+        "recessional": 90
       },
       "themes": [
         "빛",
@@ -2966,10 +2966,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 40,
-        "offertory": 50,
-        "communion": 65,
-        "recessional": 80
+        "entrance": 34,
+        "offertory": 40,
+        "communion": 78,
+        "recessional": 57
       },
       "themes": [
         "희망",
@@ -3066,16 +3066,17 @@
         "ordinary",
         "advent",
         "lent",
-        "easter"
+        "easter",
+        "christmas"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 50,
-        "offertory": 70,
-        "communion": 90,
-        "recessional": 45
+        "entrance": 26,
+        "offertory": 90,
+        "communion": 44,
+        "recessional": 28
       },
       "themes": [
         "사랑",
@@ -3104,10 +3105,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 50,
-        "offertory": 88,
-        "communion": 75,
-        "recessional": 65
+        "entrance": 33,
+        "offertory": 92,
+        "communion": 43,
+        "recessional": 39
       },
       "themes": [
         "봉헌",
@@ -3136,10 +3137,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 70,
-        "communion": 82,
-        "recessional": 55
+        "entrance": 28,
+        "offertory": 87,
+        "communion": 40,
+        "recessional": 38
       },
       "themes": [
         "감사",
@@ -3348,10 +3349,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 78,
-        "offertory": 40,
-        "communion": 75,
-        "recessional": 72
+        "entrance": 54,
+        "offertory": 34,
+        "communion": 85,
+        "recessional": 84
       },
       "themes": [
         "부활",
@@ -3430,8 +3431,7 @@
         "믿음",
         "봉헌",
         "사랑",
-        "기쁨",
-        "생명의 빵"
+        "기쁨"
       ],
       "mood": "joyful",
       "singability": "medium",
@@ -3462,10 +3462,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 70,
-        "offertory": 40,
-        "communion": 82,
-        "recessional": 55
+        "entrance": 42,
+        "offertory": 38,
+        "communion": 90,
+        "recessional": 36
       },
       "themes": [
         "목자",
@@ -3502,10 +3502,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 45,
-        "communion": 88,
-        "recessional": 60
+        "entrance": 40,
+        "offertory": 46,
+        "communion": 93,
+        "recessional": 34
       },
       "themes": [
         "일치",
@@ -3617,10 +3617,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 65,
-        "offertory": 72,
-        "communion": 50,
-        "recessional": 88
+        "entrance": 48,
+        "offertory": 58,
+        "communion": 84,
+        "recessional": 38
       },
       "themes": [
         "파견",
@@ -3655,10 +3655,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 65,
-        "offertory": 55,
-        "communion": 72,
-        "recessional": 85
+        "entrance": 47,
+        "offertory": 75,
+        "communion": 67,
+        "recessional": 74
       },
       "themes": [
         "믿음",
@@ -3682,16 +3682,17 @@
       "seasons": [
         "ordinary",
         "easter",
-        "advent"
+        "advent",
+        "christmas"
       ],
       "seasonExclusive": false,
       "hasAlleluia": true,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
+        "entrance": 28,
         "offertory": 95,
-        "communion": 55,
-        "recessional": 80
+        "communion": 64,
+        "recessional": 33
       },
       "themes": [
         "봉헌",
@@ -4009,10 +4010,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 75,
-        "offertory": 55,
-        "communion": 70,
-        "recessional": 55
+        "entrance": 87,
+        "offertory": 36,
+        "communion": 53,
+        "recessional": 47
       },
       "themes": [
         "믿음",
@@ -4218,10 +4219,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 65,
-        "communion": 80,
-        "recessional": 60
+        "entrance": 34,
+        "offertory": 37,
+        "communion": 71,
+        "recessional": 83
       },
       "themes": [
         "사랑",
@@ -4350,10 +4351,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 50,
-        "offertory": 70,
-        "communion": 85,
-        "recessional": 45
+        "entrance": 34,
+        "offertory": 85,
+        "communion": 56,
+        "recessional": 32
       },
       "themes": [
         "사랑",
@@ -4382,10 +4383,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 80,
-        "communion": 65,
-        "recessional": 80
+        "entrance": 60,
+        "offertory": 50,
+        "communion": 43,
+        "recessional": 88
       },
       "themes": [
         "사랑",
@@ -4549,16 +4550,17 @@
       "seasons": [
         "advent",
         "lent",
-        "ordinary"
+        "ordinary",
+        "christmas"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 70,
-        "communion": 80,
-        "recessional": 55
+        "entrance": 37,
+        "offertory": 66,
+        "communion": 45,
+        "recessional": 86
       },
       "themes": [
         "평화",
@@ -4621,10 +4623,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 70,
-        "offertory": 65,
-        "communion": 75,
-        "recessional": 65
+        "entrance": 90,
+        "offertory": 49,
+        "communion": 31,
+        "recessional": 59
       },
       "themes": [
         "기쁨",
@@ -4782,10 +4784,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 85,
-        "offertory": 55,
-        "communion": 45,
-        "recessional": 80
+        "entrance": 93,
+        "offertory": 60,
+        "communion": 33,
+        "recessional": 47
       },
       "themes": [
         "기쁨",
@@ -4808,16 +4810,17 @@
       "seasons": [
         "advent",
         "lent",
-        "ordinary"
+        "ordinary",
+        "easter"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 60,
-        "offertory": 50,
-        "communion": 85,
-        "recessional": 60
+        "entrance": 29,
+        "offertory": 27,
+        "communion": 82,
+        "recessional": 87
       },
       "themes": [
         "평화",
@@ -4878,17 +4881,16 @@
         }
       ],
       "seasons": [
-        "lent",
-        "ordinary"
+        "lent"
       ],
-      "seasonExclusive": false,
+      "seasonExclusive": true,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 75,
-        "communion": 75,
-        "recessional": 85
+        "entrance": 30,
+        "offertory": 69,
+        "communion": 88,
+        "recessional": 44
       },
       "themes": [
         "십자가",
@@ -4920,10 +4922,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 40,
+        "entrance": 24,
         "offertory": 95,
-        "communion": 70,
-        "recessional": 40
+        "communion": 39,
+        "recessional": 24
       },
       "themes": [
         "봉헌",
@@ -4959,10 +4961,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 80,
-        "offertory": 55,
-        "communion": 45,
-        "recessional": 85
+        "entrance": 83,
+        "offertory": 28,
+        "communion": 26,
+        "recessional": 93
       },
       "themes": [
         "기쁨",
@@ -5118,10 +5120,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 50,
-        "communion": 85,
-        "recessional": 45
+        "entrance": 28,
+        "offertory": 85,
+        "communion": 87,
+        "recessional": 26
       },
       "themes": [
         "믿음",
@@ -5345,10 +5347,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 40,
-        "offertory": 60,
-        "communion": 82,
-        "recessional": 35
+        "entrance": 31,
+        "offertory": 79,
+        "communion": 50,
+        "recessional": 39
       },
       "themes": [
         "구원",
@@ -5447,10 +5449,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 50,
-        "offertory": 55,
-        "communion": 90,
-        "recessional": 85
+        "entrance": 45,
+        "offertory": 72,
+        "communion": 92,
+        "recessional": 89
       },
       "themes": [
         "사랑",
@@ -5652,10 +5654,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 90,
-        "communion": 82,
-        "recessional": 55
+        "entrance": 38,
+        "offertory": 64,
+        "communion": 73,
+        "recessional": 72
       },
       "themes": [
         "봉헌",
@@ -5722,10 +5724,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 40,
-        "communion": 90,
-        "recessional": 40
+        "entrance": 83,
+        "offertory": 44,
+        "communion": 43,
+        "recessional": 36
       },
       "themes": [
         "목자",
@@ -5755,15 +5757,17 @@
       ],
       "seasons": [
         "lent",
-        "ordinary"
+        "ordinary",
+        "christmas",
+        "easter"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 25,
+        "entrance": 21,
         "offertory": 95,
-        "communion": 55,
+        "communion": 29,
         "recessional": 20
       },
       "themes": [
@@ -5832,10 +5836,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 35,
-        "offertory": 70,
-        "communion": 75,
-        "recessional": 65
+        "entrance": 31,
+        "offertory": 51,
+        "communion": 84,
+        "recessional": 48
       },
       "themes": [
         "사랑",
@@ -6063,6 +6067,27 @@
           "verseStart": 16,
           "verseEnd": 17,
           "raw": "마태오복음 3,16-17"
+        },
+        {
+          "book": "마태오복음",
+          "chapter": 3,
+          "verseStart": 17,
+          "verseEnd": 17,
+          "raw": "마태오복음 3,17"
+        },
+        {
+          "book": "마르코복음",
+          "chapter": 1,
+          "verseStart": 11,
+          "verseEnd": 11,
+          "raw": "마르코복음 1,11"
+        },
+        {
+          "book": "루카복음",
+          "chapter": 3,
+          "verseStart": 21,
+          "verseEnd": 22,
+          "raw": "루카복음 3,21-22"
         }
       ],
       "seasons": [
@@ -6102,16 +6127,17 @@
       "seasons": [
         "ordinary",
         "lent",
-        "advent"
+        "advent",
+        "easter"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 35,
-        "communion": 85,
-        "recessional": 55
+        "entrance": 26,
+        "offertory": 33,
+        "communion": 93,
+        "recessional": 32
       },
       "themes": [
         "구원",
@@ -6355,10 +6381,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 35,
-        "offertory": 35,
-        "communion": 80,
-        "recessional": 45
+        "entrance": 30,
+        "offertory": 68,
+        "communion": 76,
+        "recessional": 34
       },
       "themes": [
         "회개",
@@ -6712,10 +6738,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 35,
-        "offertory": 50,
-        "communion": 80,
-        "recessional": 60
+        "entrance": 25,
+        "offertory": 83,
+        "communion": 48,
+        "recessional": 31
       },
       "themes": [
         "사랑",
@@ -6882,9 +6908,9 @@
       "isMarian": false,
       "slotScores": {
         "entrance": 95,
-        "offertory": 40,
-        "communion": 25,
-        "recessional": 75
+        "offertory": 26,
+        "communion": 22,
+        "recessional": 47
       },
       "themes": [
         "기쁨",
@@ -6949,10 +6975,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 60,
-        "offertory": 70,
-        "communion": 75,
-        "recessional": 55
+        "entrance": 86,
+        "offertory": 62,
+        "communion": 64,
+        "recessional": 85
       },
       "themes": [
         "믿음",
@@ -7073,16 +7099,17 @@
       "bookCategory": "일반성가",
       "scriptureRefs": [],
       "seasons": [
-        "ordinary"
+        "ordinary",
+        "lent"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 60,
-        "offertory": 40,
-        "communion": 65,
-        "recessional": 75
+        "entrance": 29,
+        "offertory": 83,
+        "communion": 59,
+        "recessional": 32
       },
       "themes": [
         "사랑",
@@ -7112,16 +7139,18 @@
         }
       ],
       "seasons": [
-        "ordinary"
+        "ordinary",
+        "advent",
+        "easter"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 55,
-        "communion": 75,
-        "recessional": 50
+        "entrance": 26,
+        "offertory": 86,
+        "communion": 73,
+        "recessional": 38
       },
       "themes": [
         "기쁨",
@@ -7172,7 +7201,20 @@
       "songNo": 265,
       "title": "당신은 영광의 왕",
       "bookCategory": "일반성가",
-      "scriptureRefs": [],
+      "scriptureRefs": [
+        {
+          "book": "시편",
+          "chapter": 24,
+          "raw": "시편 24"
+        },
+        {
+          "book": "요한복음",
+          "chapter": 18,
+          "verseStart": 33,
+          "verseEnd": 37,
+          "raw": "요한복음 18,33-37"
+        }
+      ],
       "seasons": [
         "ordinary",
         "advent",
@@ -7183,10 +7225,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 92,
-        "offertory": 40,
-        "communion": 45,
-        "recessional": 75
+        "entrance": 94,
+        "offertory": 44,
+        "communion": 36,
+        "recessional": 50
       },
       "themes": [
         "평화",
@@ -7223,10 +7265,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 65,
-        "offertory": 60,
-        "communion": 85,
-        "recessional": 35
+        "entrance": 82,
+        "offertory": 50,
+        "communion": 51,
+        "recessional": 29
       },
       "themes": [
         "기다림",
@@ -7248,16 +7290,17 @@
       "scriptureRefs": [],
       "seasons": [
         "ordinary",
-        "christmas"
+        "christmas",
+        "easter"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 60,
-        "communion": 55,
-        "recessional": 85
+        "entrance": 41,
+        "offertory": 31,
+        "communion": 27,
+        "recessional": 93
       },
       "themes": [
         "사랑",
@@ -7287,10 +7330,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 60,
-        "offertory": 70,
-        "communion": 70,
-        "recessional": 85
+        "entrance": 68,
+        "offertory": 57,
+        "communion": 86,
+        "recessional": 62
       },
       "themes": [
         "빛",
@@ -7670,10 +7713,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 65,
-        "communion": 50,
-        "recessional": 80
+        "entrance": 66,
+        "offertory": 50,
+        "communion": 41,
+        "recessional": 72
       },
       "themes": [
         "믿음",
@@ -7741,10 +7784,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 70,
-        "offertory": 40,
-        "communion": 75,
-        "recessional": 65
+        "entrance": 58,
+        "offertory": 34,
+        "communion": 90,
+        "recessional": 33
       },
       "themes": [
         "성령",
@@ -7772,10 +7815,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 50,
-        "offertory": 60,
-        "communion": 55,
-        "recessional": 90
+        "entrance": 27,
+        "offertory": 87,
+        "communion": 42,
+        "recessional": 35
       },
       "themes": [
         "감사",
@@ -7838,16 +7881,17 @@
       ],
       "seasons": [
         "christmas",
-        "ordinary"
+        "ordinary",
+        "easter"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 85,
-        "offertory": 40,
-        "communion": 65,
-        "recessional": 65
+        "entrance": 39,
+        "offertory": 83,
+        "communion": 75,
+        "recessional": 30
       },
       "themes": [
         "성탄",
@@ -7996,10 +8040,10 @@
       "hasAlleluia": false,
       "isMarian": true,
       "slotScores": {
-        "entrance": 60,
-        "offertory": 65,
-        "communion": 55,
-        "recessional": 85
+        "entrance": 78,
+        "offertory": 47,
+        "communion": 42,
+        "recessional": 90
       },
       "themes": [
         "성모",
@@ -8055,16 +8099,17 @@
       "seasons": [
         "ordinary",
         "lent",
-        "easter"
+        "easter",
+        "christmas"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 60,
-        "offertory": 75,
-        "communion": 80,
-        "recessional": 70
+        "entrance": 37,
+        "offertory": 32,
+        "communion": 92,
+        "recessional": 54
       },
       "themes": [
         "사랑",
@@ -8163,10 +8208,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 55,
-        "communion": 55,
-        "recessional": 92
+        "entrance": 75,
+        "offertory": 52,
+        "communion": 40,
+        "recessional": 59
       },
       "themes": [
         "빛",
@@ -8271,10 +8316,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 75,
-        "offertory": 40,
-        "communion": 80,
-        "recessional": 55
+        "entrance": 55,
+        "offertory": 64,
+        "communion": 58,
+        "recessional": 58
       },
       "themes": [
         "성탄",
@@ -8311,10 +8356,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 92,
-        "communion": 75,
-        "recessional": 70
+        "entrance": 29,
+        "offertory": 69,
+        "communion": 89,
+        "recessional": 37
       },
       "themes": [
         "봉헌",
@@ -8606,10 +8651,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 70,
-        "communion": 65,
-        "recessional": 85
+        "entrance": 51,
+        "offertory": 57,
+        "communion": 83,
+        "recessional": 63
       },
       "themes": [
         "감사",
@@ -8725,9 +8770,9 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 70,
-        "communion": 90,
+        "entrance": 34,
+        "offertory": 88,
+        "communion": 46,
         "recessional": 30
       },
       "themes": [
@@ -9017,10 +9062,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 60,
-        "offertory": 55,
-        "communion": 85,
-        "recessional": 75
+        "entrance": 50,
+        "offertory": 77,
+        "communion": 51,
+        "recessional": 47
       },
       "themes": [
         "믿음",
@@ -9039,7 +9084,15 @@
       "songNo": 316,
       "title": "밀알",
       "bookCategory": "일반성가",
-      "scriptureRefs": [],
+      "scriptureRefs": [
+        {
+          "book": "요한복음",
+          "chapter": 12,
+          "verseStart": 24,
+          "verseEnd": 24,
+          "raw": "요한복음 12,24"
+        }
+      ],
       "seasons": [
         "lent",
         "ordinary"
@@ -9048,10 +9101,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 25,
-        "offertory": 95,
-        "communion": 55,
-        "recessional": 50
+        "entrance": 55,
+        "offertory": 67,
+        "communion": 58,
+        "recessional": 41
       },
       "themes": [
         "봉헌",
@@ -9218,10 +9271,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 20,
-        "offertory": 100,
-        "communion": 65,
-        "recessional": 30
+        "entrance": 21,
+        "offertory": 97,
+        "communion": 61,
+        "recessional": 24
       },
       "themes": [
         "봉헌",
@@ -9582,10 +9635,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 20,
-        "offertory": 98,
-        "communion": 50,
-        "recessional": 35
+        "entrance": 23,
+        "offertory": 97,
+        "communion": 40,
+        "recessional": 31
       },
       "themes": [
         "봉헌",
@@ -9702,16 +9755,17 @@
       "bookCategory": "일반성가",
       "scriptureRefs": [],
       "seasons": [
-        "ordinary"
+        "ordinary",
+        "easter"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 65,
-        "offertory": 70,
-        "communion": 80,
-        "recessional": 70
+        "entrance": 50,
+        "offertory": 52,
+        "communion": 90,
+        "recessional": 52
       },
       "themes": [
         "성령",
@@ -9739,10 +9793,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 85,
-        "offertory": 35,
-        "communion": 60,
-        "recessional": 75
+        "entrance": 90,
+        "offertory": 30,
+        "communion": 43,
+        "recessional": 62
       },
       "themes": [
         "부활",
@@ -9986,10 +10040,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 80,
-        "offertory": 65,
-        "communion": 80,
-        "recessional": 45
+        "entrance": 90,
+        "offertory": 55,
+        "communion": 46,
+        "recessional": 77
       },
       "themes": [
         "빛",
@@ -10167,10 +10221,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 50,
-        "communion": 85,
-        "recessional": 45
+        "entrance": 35,
+        "offertory": 56,
+        "communion": 91,
+        "recessional": 43
       },
       "themes": [
         "사랑",
@@ -10435,10 +10489,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 90,
-        "offertory": 40,
-        "communion": 35,
-        "recessional": 70
+        "entrance": 94,
+        "offertory": 42,
+        "communion": 28,
+        "recessional": 54
       },
       "themes": [
         "사랑",
@@ -10496,10 +10550,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 55,
-        "communion": 75,
-        "recessional": 65
+        "entrance": 29,
+        "offertory": 49,
+        "communion": 54,
+        "recessional": 86
       },
       "themes": [
         "사랑",
@@ -10520,16 +10574,18 @@
       "bookCategory": "일반성가",
       "scriptureRefs": [],
       "seasons": [
-        "ordinary"
+        "ordinary",
+        "easter",
+        "lent"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 35,
-        "offertory": 45,
-        "communion": 90,
-        "recessional": 35
+        "entrance": 82,
+        "offertory": 27,
+        "communion": 86,
+        "recessional": 33
       },
       "themes": [
         "사랑",
@@ -10654,7 +10710,15 @@
       "songNo": 362,
       "title": "삼위일체",
       "bookCategory": "일반성가",
-      "scriptureRefs": [],
+      "scriptureRefs": [
+        {
+          "book": "마태오복음",
+          "chapter": 28,
+          "verseStart": 16,
+          "verseEnd": 20,
+          "raw": "마태오복음 28,16-20"
+        }
+      ],
       "seasons": [
         "ordinary",
         "easter",
@@ -10665,9 +10729,9 @@
       "isMarian": false,
       "slotScores": {
         "entrance": 95,
-        "offertory": 40,
-        "communion": 25,
-        "recessional": 45
+        "offertory": 31,
+        "communion": 24,
+        "recessional": 33
       },
       "themes": [
         "감사",
@@ -10693,6 +10757,13 @@
           "verseStart": 34,
           "verseEnd": 35,
           "raw": "요한복음 13,34-35"
+        },
+        {
+          "book": "요한복음",
+          "chapter": 15,
+          "verseStart": 9,
+          "verseEnd": 17,
+          "raw": "요한복음 15,9-17"
         }
       ],
       "seasons": [
@@ -10705,9 +10776,9 @@
       "isMarian": false,
       "slotScores": {
         "entrance": 45,
-        "offertory": 70,
-        "communion": 80,
-        "recessional": 85
+        "offertory": 90,
+        "communion": 64,
+        "recessional": 38
       },
       "themes": [
         "사랑",
@@ -10936,7 +11007,15 @@
       "songNo": 370,
       "title": "생명의 물",
       "bookCategory": "일반성가",
-      "scriptureRefs": [],
+      "scriptureRefs": [
+        {
+          "book": "요한복음",
+          "chapter": 4,
+          "verseStart": 1,
+          "verseEnd": 42,
+          "raw": "요한복음 4,1-42"
+        }
+      ],
       "seasons": [
         "lent",
         "easter",
@@ -10989,10 +11068,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 30,
-        "offertory": 15,
-        "communion": 100,
-        "recessional": 25
+        "entrance": 21,
+        "offertory": 20,
+        "communion": 96,
+        "recessional": 20
       },
       "themes": [
         "생명의 빵",
@@ -11062,10 +11141,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 40,
-        "offertory": 80,
-        "communion": 45,
-        "recessional": 90
+        "entrance": 65,
+        "offertory": 43,
+        "communion": 78,
+        "recessional": 58
       },
       "themes": [
         "파견",
@@ -11196,10 +11275,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 85,
-        "offertory": 55,
-        "communion": 65,
-        "recessional": 45
+        "entrance": 90,
+        "offertory": 40,
+        "communion": 44,
+        "recessional": 34
       },
       "themes": [
         "성령",
@@ -11361,10 +11440,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 20,
-        "offertory": 15,
-        "communion": 100,
-        "recessional": 30
+        "entrance": 19,
+        "offertory": 18,
+        "communion": 96,
+        "recessional": 21
       },
       "themes": [
         "생명의 빵",
@@ -11391,10 +11470,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 55,
-        "communion": 85,
-        "recessional": 40
+        "entrance": 73,
+        "offertory": 39,
+        "communion": 52,
+        "recessional": 58
       },
       "themes": [
         "십자가",
@@ -11485,10 +11564,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 85,
-        "offertory": 35,
-        "communion": 30,
-        "recessional": 80
+        "entrance": 93,
+        "offertory": 37,
+        "communion": 23,
+        "recessional": 47
       },
       "themes": [
         "기쁨",
@@ -11526,10 +11605,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 70,
-        "offertory": 40,
-        "communion": 50,
-        "recessional": 90
+        "entrance": 65,
+        "offertory": 53,
+        "communion": 77,
+        "recessional": 93
       },
       "themes": [
         "빛",
@@ -11668,10 +11747,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 35,
-        "offertory": 85,
-        "communion": 80,
-        "recessional": 65
+        "entrance": 32,
+        "offertory": 57,
+        "communion": 88,
+        "recessional": 80
       },
       "themes": [
         "봉헌",
@@ -11730,10 +11809,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 70,
-        "communion": 75,
-        "recessional": 40
+        "entrance": 86,
+        "offertory": 31,
+        "communion": 32,
+        "recessional": 53
       },
       "themes": [
         "십자가",
@@ -11928,10 +12007,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 92,
-        "offertory": 40,
-        "communion": 55,
-        "recessional": 80
+        "entrance": 64,
+        "offertory": 64,
+        "communion": 43,
+        "recessional": 57
       },
       "themes": [
         "기쁨",
@@ -11998,8 +12077,7 @@
       "themes": [
         "감사",
         "사랑",
-        "일치",
-        "생명의 빵"
+        "일치"
       ],
       "mood": "warm",
       "singability": "medium",
@@ -12069,10 +12147,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 35,
-        "offertory": 80,
-        "communion": 85,
-        "recessional": 55
+        "entrance": 36,
+        "offertory": 42,
+        "communion": 92,
+        "recessional": 53
       },
       "themes": [
         "십자가",
@@ -12101,10 +12179,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 50,
-        "offertory": 65,
-        "communion": 90,
-        "recessional": 55
+        "entrance": 72,
+        "offertory": 80,
+        "communion": 92,
+        "recessional": 75
       },
       "themes": [
         "십자가",
@@ -12197,10 +12275,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 60,
-        "communion": 50,
-        "recessional": 85
+        "entrance": 51,
+        "offertory": 53,
+        "communion": 77,
+        "recessional": 63
       },
       "themes": [
         "십자가",
@@ -12229,10 +12307,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 40,
-        "offertory": 90,
-        "communion": 65,
-        "recessional": 65
+        "entrance": 38,
+        "offertory": 50,
+        "communion": 40,
+        "recessional": 83
       },
       "themes": [
         "십자가",
@@ -12258,6 +12336,20 @@
           "verseStart": 1,
           "verseEnd": 9,
           "raw": "마태오복음 13,1-9"
+        },
+        {
+          "book": "마르코복음",
+          "chapter": 4,
+          "verseStart": 1,
+          "verseEnd": 34,
+          "raw": "마르코복음 4,1-34"
+        },
+        {
+          "book": "루카복음",
+          "chapter": 8,
+          "verseStart": 4,
+          "verseEnd": 15,
+          "raw": "루카복음 8,4-15"
         }
       ],
       "seasons": [
@@ -12267,10 +12359,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 60,
-        "offertory": 45,
-        "communion": 45,
-        "recessional": 75
+        "entrance": 47,
+        "offertory": 66,
+        "communion": 52,
+        "recessional": 55
       },
       "themes": [
         "희망",
@@ -12364,16 +12456,17 @@
       "scriptureRefs": [],
       "seasons": [
         "lent",
-        "ordinary"
+        "ordinary",
+        "easter"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 35,
-        "offertory": 70,
-        "communion": 90,
-        "recessional": 45
+        "entrance": 25,
+        "offertory": 88,
+        "communion": 54,
+        "recessional": 28
       },
       "themes": [
         "평화",
@@ -12409,10 +12502,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 50,
-        "offertory": 65,
-        "communion": 75,
-        "recessional": 30
+        "entrance": 37,
+        "offertory": 44,
+        "communion": 85,
+        "recessional": 27
       },
       "themes": [
         "회개",
@@ -12467,6 +12560,20 @@
           "book": "마태오복음",
           "chapter": 26,
           "raw": "마태오복음 26"
+        },
+        {
+          "book": "마르코복음",
+          "chapter": 14,
+          "verseStart": 32,
+          "verseEnd": 42,
+          "raw": "마르코복음 14,32-42"
+        },
+        {
+          "book": "루카복음",
+          "chapter": 22,
+          "verseStart": 39,
+          "verseEnd": 46,
+          "raw": "루카복음 22,39-46"
         }
       ],
       "seasons": [
@@ -12478,10 +12585,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 80,
-        "communion": 75,
-        "recessional": 65
+        "entrance": 28,
+        "offertory": 38,
+        "communion": 91,
+        "recessional": 29
       },
       "themes": [
         "십자가",
@@ -12510,10 +12617,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 40,
-        "communion": 90,
-        "recessional": 45
+        "entrance": 34,
+        "offertory": 32,
+        "communion": 80,
+        "recessional": 73
       },
       "themes": [
         "일치",
@@ -12582,10 +12689,10 @@
       "hasAlleluia": false,
       "isMarian": true,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 40,
-        "communion": 55,
-        "recessional": 85
+        "entrance": 70,
+        "offertory": 33,
+        "communion": 40,
+        "recessional": 67
       },
       "themes": [
         "성모",
@@ -12942,10 +13049,10 @@
       "hasAlleluia": true,
       "isMarian": false,
       "slotScores": {
-        "entrance": 90,
-        "offertory": 30,
-        "communion": 35,
-        "recessional": 85
+        "entrance": 93,
+        "offertory": 38,
+        "communion": 28,
+        "recessional": 80
       },
       "themes": [
         "부활",
@@ -13003,16 +13110,18 @@
       "bookCategory": "일반성가",
       "scriptureRefs": [],
       "seasons": [
-        "ordinary"
+        "ordinary",
+        "easter",
+        "christmas"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 50,
-        "offertory": 50,
-        "communion": 65,
-        "recessional": 85
+        "entrance": 27,
+        "offertory": 27,
+        "communion": 45,
+        "recessional": 93
       },
       "themes": [
         "사랑",
@@ -13130,7 +13239,15 @@
       "songNo": 432,
       "title": "약할 때 강함 되시네",
       "bookCategory": "일반성가",
-      "scriptureRefs": [],
+      "scriptureRefs": [
+        {
+          "book": "2코린토서",
+          "chapter": 12,
+          "verseStart": 9,
+          "verseEnd": 10,
+          "raw": "2코린토서 12,9-10"
+        }
+      ],
       "seasons": [
         "lent",
         "ordinary"
@@ -13139,10 +13256,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 60,
-        "offertory": 65,
-        "communion": 85,
-        "recessional": 50
+        "entrance": 47,
+        "offertory": 64,
+        "communion": 89,
+        "recessional": 41
       },
       "themes": [
         "십자가",
@@ -13254,16 +13371,17 @@
       "scriptureRefs": [],
       "seasons": [
         "ordinary",
-        "lent"
+        "lent",
+        "christmas"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": true,
       "slotScores": {
-        "entrance": 40,
-        "offertory": 55,
-        "communion": 65,
-        "recessional": 85
+        "entrance": 32,
+        "offertory": 39,
+        "communion": 82,
+        "recessional": 78
       },
       "themes": [
         "성모",
@@ -13393,10 +13511,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 50,
-        "offertory": 50,
-        "communion": 90,
-        "recessional": 45
+        "entrance": 40,
+        "offertory": 72,
+        "communion": 92,
+        "recessional": 37
       },
       "themes": [
         "사랑",
@@ -13634,10 +13752,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 90,
-        "offertory": 45,
-        "communion": 40,
-        "recessional": 75
+        "entrance": 93,
+        "offertory": 31,
+        "communion": 41,
+        "recessional": 76
       },
       "themes": [
         "감사",
@@ -13736,10 +13854,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 35,
-        "offertory": 85,
-        "communion": 70,
-        "recessional": 45
+        "entrance": 31,
+        "offertory": 91,
+        "communion": 85,
+        "recessional": 75
       },
       "themes": [
         "사랑",
@@ -13884,10 +14002,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 90,
-        "offertory": 35,
-        "communion": 30,
-        "recessional": 85
+        "entrance": 93,
+        "offertory": 27,
+        "communion": 25,
+        "recessional": 45
       },
       "themes": [
         "부활",
@@ -13908,24 +14026,21 @@
       "bookCategory": "일반성가",
       "scriptureRefs": [],
       "seasons": [
-        "advent",
-        "christmas",
-        "ordinary"
+        "advent"
       ],
-      "seasonExclusive": false,
+      "seasonExclusive": true,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 70,
-        "offertory": 80,
-        "communion": 85,
-        "recessional": 35
+        "entrance": 88,
+        "offertory": 39,
+        "communion": 40,
+        "recessional": 61
       },
       "themes": [
         "기다림",
         "빛",
-        "봉헌",
-        "성탄"
+        "봉헌"
       ],
       "mood": "warm",
       "singability": "medium",
@@ -13982,10 +14097,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 80,
-        "offertory": 55,
-        "communion": 35,
-        "recessional": 85
+        "entrance": 46,
+        "offertory": 36,
+        "communion": 36,
+        "recessional": 91
       },
       "themes": [
         "사랑",
@@ -14013,10 +14128,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 80,
-        "offertory": 65,
+        "entrance": 72,
+        "offertory": 50,
         "communion": 30,
-        "recessional": 85
+        "recessional": 89
       },
       "themes": [
         "기쁨",
@@ -14211,16 +14326,17 @@
       "scriptureRefs": [],
       "seasons": [
         "ordinary",
-        "lent"
+        "lent",
+        "easter"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 65,
-        "communion": 80,
-        "recessional": 35
+        "entrance": 28,
+        "offertory": 69,
+        "communion": 92,
+        "recessional": 37
       },
       "themes": [
         "사랑",
@@ -14252,7 +14368,7 @@
       "isMarian": false,
       "slotScores": {
         "entrance": 65,
-        "offertory": 25,
+        "offertory": 20,
         "communion": 80,
         "recessional": 55
       },
@@ -14345,10 +14461,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 90,
-        "offertory": 35,
-        "communion": 45,
-        "recessional": 75
+        "entrance": 54,
+        "offertory": 27,
+        "communion": 30,
+        "recessional": 88
       },
       "themes": [
         "기쁨",
@@ -14606,10 +14722,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 60,
-        "offertory": 50,
-        "communion": 80,
-        "recessional": 40
+        "entrance": 39,
+        "offertory": 52,
+        "communion": 91,
+        "recessional": 34
       },
       "themes": [
         "구원",
@@ -14630,16 +14746,17 @@
       "bookCategory": "일반성가",
       "scriptureRefs": [],
       "seasons": [
-        "ordinary"
+        "ordinary",
+        "easter"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 50,
-        "communion": 35,
-        "recessional": 95
+        "entrance": 86,
+        "offertory": 27,
+        "communion": 29,
+        "recessional": 63
       },
       "themes": [
         "빛",
@@ -14675,10 +14792,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 92,
-        "offertory": 30,
-        "communion": 20,
-        "recessional": 65
+        "entrance": 94,
+        "offertory": 61,
+        "communion": 23,
+        "recessional": 50
       },
       "themes": [
         "기쁨",
@@ -14708,10 +14825,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 35,
-        "offertory": 90,
-        "communion": 75,
-        "recessional": 40
+        "entrance": 29,
+        "offertory": 93,
+        "communion": 57,
+        "recessional": 31
       },
       "themes": [
         "사랑",
@@ -14844,7 +14961,15 @@
       "songNo": 483,
       "title": "왕과 나",
       "bookCategory": "일반성가",
-      "scriptureRefs": [],
+      "scriptureRefs": [
+        {
+          "book": "요한복음",
+          "chapter": 18,
+          "verseStart": 33,
+          "verseEnd": 37,
+          "raw": "요한복음 18,33-37"
+        }
+      ],
       "seasons": [
         "ordinary",
         "lent",
@@ -14926,10 +15051,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 30,
-        "offertory": 40,
-        "communion": 82,
-        "recessional": 45
+        "entrance": 22,
+        "offertory": 81,
+        "communion": 41,
+        "recessional": 26
       },
       "themes": [
         "희망",
@@ -15058,10 +15183,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 65,
-        "offertory": 60,
-        "communion": 65,
-        "recessional": 25
+        "entrance": 70,
+        "offertory": 83,
+        "communion": 54,
+        "recessional": 56
       },
       "themes": [
         "기다림",
@@ -15090,10 +15215,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 50,
-        "offertory": 60,
-        "communion": 85,
-        "recessional": 65
+        "entrance": 31,
+        "offertory": 34,
+        "communion": 92,
+        "recessional": 50
       },
       "themes": [
         "사랑",
@@ -15360,9 +15485,9 @@
       "isMarian": false,
       "slotScores": {
         "entrance": 20,
-        "offertory": 98,
-        "communion": 55,
-        "recessional": 15
+        "offertory": 96,
+        "communion": 29,
+        "recessional": 19
       },
       "themes": [
         "봉헌",
@@ -15529,10 +15654,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 95,
-        "offertory": 30,
-        "communion": 35,
-        "recessional": 80
+        "entrance": 81,
+        "offertory": 58,
+        "communion": 32,
+        "recessional": 58
       },
       "themes": [
         "기쁨",
@@ -15621,10 +15746,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 50,
-        "offertory": 40,
-        "communion": 65,
-        "recessional": 85
+        "entrance": 34,
+        "offertory": 52,
+        "communion": 83,
+        "recessional": 48
       },
       "themes": [
         "사랑",
@@ -15687,21 +15812,57 @@
           "verseStart": 21,
           "verseEnd": 22,
           "raw": "루카복음 3,21-22"
+        },
+        {
+          "book": "마태오복음",
+          "chapter": 3,
+          "verseStart": 17,
+          "verseEnd": 17,
+          "raw": "마태오복음 3,17"
+        },
+        {
+          "book": "마르코복음",
+          "chapter": 1,
+          "verseStart": 11,
+          "verseEnd": 11,
+          "raw": "마르코복음 1,11"
+        },
+        {
+          "book": "마태오복음",
+          "chapter": 17,
+          "verseStart": 5,
+          "verseEnd": 5,
+          "raw": "마태오복음 17,5"
+        },
+        {
+          "book": "마르코복음",
+          "chapter": 9,
+          "verseStart": 7,
+          "verseEnd": 7,
+          "raw": "마르코복음 9,7"
+        },
+        {
+          "book": "루카복음",
+          "chapter": 9,
+          "verseStart": 35,
+          "verseEnd": 35,
+          "raw": "루카복음 9,35"
         }
       ],
       "seasons": [
         "ordinary",
         "christmas",
-        "easter"
+        "easter",
+        "lent"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 85,
-        "offertory": 40,
-        "communion": 50,
-        "recessional": 80
+        "entrance": 34,
+        "offertory": 24,
+        "communion": 85,
+        "recessional": 32
       },
       "themes": [
         "성령",
@@ -15747,10 +15908,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 20,
+        "entrance": 23,
         "offertory": 20,
-        "communion": 100,
-        "recessional": 15
+        "communion": 98,
+        "recessional": 20
       },
       "themes": [
         "생명의 빵",
@@ -15874,10 +16035,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 60,
-        "communion": 75,
-        "recessional": 40
+        "entrance": 43,
+        "offertory": 84,
+        "communion": 69,
+        "recessional": 28
       },
       "themes": [
         "사랑",
@@ -15931,6 +16092,13 @@
           "book": "이사야서",
           "chapter": 60,
           "raw": "이사야서 60"
+        },
+        {
+          "book": "이사야서",
+          "chapter": 60,
+          "verseStart": 1,
+          "verseEnd": 6,
+          "raw": "이사야서 60,1-6"
         }
       ],
       "seasons": [
@@ -15942,10 +16110,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 90,
-        "offertory": 35,
-        "communion": 30,
-        "recessional": 85
+        "entrance": 63,
+        "offertory": 61,
+        "communion": 28,
+        "recessional": 60
       },
       "themes": [
         "빛",
@@ -16074,17 +16242,16 @@
       "bookCategory": "일반성가",
       "scriptureRefs": [],
       "seasons": [
-        "lent",
-        "ordinary"
+        "lent"
       ],
-      "seasonExclusive": false,
+      "seasonExclusive": true,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 30,
-        "offertory": 85,
-        "communion": 80,
-        "recessional": 55
+        "entrance": 81,
+        "offertory": 35,
+        "communion": 41,
+        "recessional": 64
       },
       "themes": [
         "십자가",
@@ -16114,10 +16281,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 40,
-        "communion": 88,
-        "recessional": 45
+        "entrance": 29,
+        "offertory": 28,
+        "communion": 93,
+        "recessional": 41
       },
       "themes": [
         "사랑",
@@ -16176,10 +16343,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 85,
-        "offertory": 35,
+        "entrance": 36,
+        "offertory": 24,
         "communion": 20,
-        "recessional": 88
+        "recessional": 93
       },
       "themes": [
         "기쁨",
@@ -16267,10 +16434,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 65,
-        "offertory": 50,
-        "communion": 85,
-        "recessional": 60
+        "entrance": 50,
+        "offertory": 55,
+        "communion": 89,
+        "recessional": 47
       },
       "themes": [
         "성탄",
@@ -16393,10 +16560,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 70,
-        "offertory": 65,
-        "communion": 45,
-        "recessional": 88
+        "entrance": 85,
+        "offertory": 40,
+        "communion": 32,
+        "recessional": 71
       },
       "themes": [
         "평화",
@@ -16526,10 +16693,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 50,
-        "communion": 80,
-        "recessional": 30
+        "entrance": 38,
+        "offertory": 75,
+        "communion": 59,
+        "recessional": 27
       },
       "themes": [
         "기다림",
@@ -16661,10 +16828,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 65,
-        "offertory": 75,
-        "communion": 55,
-        "recessional": 85
+        "entrance": 48,
+        "offertory": 54,
+        "communion": 72,
+        "recessional": 60
       },
       "themes": [
         "성령",
@@ -16732,10 +16899,10 @@
       "hasAlleluia": true,
       "isMarian": false,
       "slotScores": {
-        "entrance": 90,
-        "offertory": 45,
-        "communion": 35,
-        "recessional": 80
+        "entrance": 47,
+        "offertory": 77,
+        "communion": 34,
+        "recessional": 43
       },
       "themes": [
         "기쁨",
@@ -16763,10 +16930,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 35,
-        "offertory": 50,
-        "communion": 90,
-        "recessional": 30
+        "entrance": 61,
+        "offertory": 69,
+        "communion": 68,
+        "recessional": 58
       },
       "themes": [
         "믿음",
@@ -16826,10 +16993,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 70,
-        "offertory": 60,
-        "communion": 75,
-        "recessional": 65
+        "entrance": 44,
+        "offertory": 39,
+        "communion": 86,
+        "recessional": 42
       },
       "themes": [
         "사랑",
@@ -16896,7 +17063,6 @@
       "themes": [
         "감사",
         "구원",
-        "생명의 빵",
         "일치",
         "사랑"
       ],
@@ -16951,15 +17117,14 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 25,
-        "communion": 95,
-        "recessional": 35
+        "entrance": 86,
+        "offertory": 41,
+        "communion": 47,
+        "recessional": 77
       },
       "themes": [
         "기쁨",
         "희망",
-        "생명의 빵",
         "사랑"
       ],
       "mood": "warm",
@@ -17013,10 +17178,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 55,
-        "communion": 75,
-        "recessional": 65
+        "entrance": 58,
+        "offertory": 44,
+        "communion": 84,
+        "recessional": 50
       },
       "themes": [
         "믿음",
@@ -17043,10 +17208,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 65,
-        "offertory": 90,
-        "communion": 55,
-        "recessional": 70
+        "entrance": 40,
+        "offertory": 36,
+        "communion": 28,
+        "recessional": 89
       },
       "themes": [
         "봉헌",
@@ -17113,10 +17278,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 40,
-        "communion": 90,
-        "recessional": 45
+        "entrance": 50,
+        "offertory": 83,
+        "communion": 72,
+        "recessional": 33
       },
       "themes": [
         "목자",
@@ -17418,10 +17583,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 40,
-        "offertory": 55,
-        "communion": 85,
-        "recessional": 35
+        "entrance": 71,
+        "offertory": 59,
+        "communion": 72,
+        "recessional": 50
       },
       "themes": [
         "십자가",
@@ -17511,6 +17676,18 @@
           "verseStart": 46,
           "verseEnd": 46,
           "raw": "마태오복음 27,46"
+        },
+        {
+          "book": "시편",
+          "chapter": 22,
+          "raw": "시편 22"
+        },
+        {
+          "book": "마르코복음",
+          "chapter": 15,
+          "verseStart": 34,
+          "verseEnd": 34,
+          "raw": "마르코복음 15,34"
         }
       ],
       "seasons": [
@@ -17520,10 +17697,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 60,
-        "communion": 85,
-        "recessional": 30
+        "entrance": 34,
+        "offertory": 78,
+        "communion": 54,
+        "recessional": 27
       },
       "themes": [
         "십자가",
@@ -17656,10 +17833,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 80,
-        "offertory": 40,
-        "communion": 55,
-        "recessional": 80
+        "entrance": 91,
+        "offertory": 80,
+        "communion": 32,
+        "recessional": 78
       },
       "themes": [
         "사랑",
@@ -17687,10 +17864,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 65,
-        "offertory": 70,
-        "communion": 85,
-        "recessional": 55
+        "entrance": 83,
+        "offertory": 42,
+        "communion": 48,
+        "recessional": 44
       },
       "themes": [
         "믿음",
@@ -17899,10 +18076,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 90,
-        "offertory": 40,
-        "communion": 45,
-        "recessional": 80
+        "entrance": 85,
+        "offertory": 27,
+        "communion": 28,
+        "recessional": 91
       },
       "themes": [
         "기쁨",
@@ -18026,10 +18203,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 35,
-        "offertory": 70,
-        "communion": 80,
-        "recessional": 30
+        "entrance": 32,
+        "offertory": 52,
+        "communion": 86,
+        "recessional": 44
       },
       "themes": [
         "회개",
@@ -18086,16 +18263,17 @@
       "seasons": [
         "ordinary",
         "easter",
-        "advent"
+        "advent",
+        "christmas"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 60,
-        "offertory": 70,
-        "communion": 75,
-        "recessional": 75
+        "entrance": 29,
+        "offertory": 32,
+        "communion": 33,
+        "recessional": 90
       },
       "themes": [
         "감사",
@@ -18217,7 +18395,6 @@
         "목자",
         "평화",
         "믿음",
-        "생명의 빵",
         "사랑"
       ],
       "mood": "warm",
@@ -18273,6 +18450,16 @@
           "book": "시편",
           "chapter": 43,
           "raw": "시편 42-43"
+        },
+        {
+          "book": "시편",
+          "chapter": 40,
+          "raw": "시편 40"
+        },
+        {
+          "book": "시편",
+          "chapter": 130,
+          "raw": "시편 130"
         }
       ],
       "seasons": [
@@ -18284,10 +18471,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 65,
-        "offertory": 75,
-        "communion": 70,
-        "recessional": 45
+        "entrance": 78,
+        "offertory": 54,
+        "communion": 51,
+        "recessional": 37
       },
       "themes": [
         "기다림",
@@ -18455,10 +18642,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 85,
-        "offertory": 25,
-        "communion": 35,
-        "recessional": 65
+        "entrance": 91,
+        "offertory": 24,
+        "communion": 28,
+        "recessional": 42
       },
       "themes": [
         "기쁨",
@@ -18663,16 +18850,18 @@
         }
       ],
       "seasons": [
-        "ordinary"
+        "ordinary",
+        "advent",
+        "easter"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 95,
-        "offertory": 20,
-        "communion": 25,
-        "recessional": 50
+        "entrance": 82,
+        "offertory": 23,
+        "communion": 20,
+        "recessional": 85
       },
       "themes": [
         "기쁨",
@@ -18768,10 +18957,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 40,
-        "communion": 70,
-        "recessional": 65
+        "entrance": 77,
+        "offertory": 52,
+        "communion": 47,
+        "recessional": 82
       },
       "themes": [
         "믿음",
@@ -18792,16 +18981,17 @@
       "bookCategory": "일반성가",
       "scriptureRefs": [],
       "seasons": [
-        "ordinary"
+        "ordinary",
+        "easter"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 75,
-        "offertory": 50,
-        "communion": 75,
-        "recessional": 45
+        "entrance": 37,
+        "offertory": 85,
+        "communion": 37,
+        "recessional": 26
       },
       "themes": [
         "사랑",
@@ -18830,10 +19020,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 70,
-        "communion": 85,
-        "recessional": 40
+        "entrance": 58,
+        "offertory": 82,
+        "communion": 74,
+        "recessional": 34
       },
       "themes": [
         "사랑",
@@ -18893,10 +19083,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 30,
+        "entrance": 34,
         "offertory": 95,
-        "communion": 75,
-        "recessional": 25
+        "communion": 62,
+        "recessional": 22
       },
       "themes": [
         "봉헌",
@@ -18924,10 +19114,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 25,
-        "offertory": 98,
-        "communion": 75,
-        "recessional": 25
+        "entrance": 26,
+        "offertory": 74,
+        "communion": 85,
+        "recessional": 26
       },
       "themes": [
         "봉헌",
@@ -18949,16 +19139,17 @@
       "scriptureRefs": [],
       "seasons": [
         "lent",
-        "ordinary"
+        "ordinary",
+        "easter"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 50,
-        "offertory": 55,
-        "communion": 80,
-        "recessional": 25
+        "entrance": 33,
+        "offertory": 44,
+        "communion": 90,
+        "recessional": 33
       },
       "themes": [
         "회개",
@@ -19056,10 +19247,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 90,
-        "offertory": 20,
-        "communion": 25,
-        "recessional": 75
+        "entrance": 43,
+        "offertory": 24,
+        "communion": 23,
+        "recessional": 91
       },
       "themes": [
         "구원",
@@ -19137,10 +19328,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 50,
-        "offertory": 40,
-        "communion": 65,
-        "recessional": 85
+        "entrance": 35,
+        "offertory": 31,
+        "communion": 42,
+        "recessional": 91
       },
       "themes": [
         "빛",
@@ -19202,10 +19393,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 95,
-        "offertory": 30,
-        "communion": 20,
-        "recessional": 70
+        "entrance": 60,
+        "offertory": 26,
+        "communion": 22,
+        "recessional": 85
       },
       "themes": [
         "기쁨",
@@ -19239,10 +19430,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 90,
-        "offertory": 25,
-        "communion": 45,
-        "recessional": 80
+        "entrance": 53,
+        "offertory": 34,
+        "communion": 33,
+        "recessional": 88
       },
       "themes": [
         "감사",
@@ -19301,10 +19492,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 90,
-        "offertory": 20,
-        "communion": 30,
-        "recessional": 75
+        "entrance": 94,
+        "offertory": 19,
+        "communion": 21,
+        "recessional": 60
       },
       "themes": [
         "기쁨",
@@ -19334,10 +19525,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 50,
-        "offertory": 80,
-        "communion": 90,
-        "recessional": 65
+        "entrance": 77,
+        "offertory": 89,
+        "communion": 93,
+        "recessional": 43
       },
       "themes": [
         "사랑",
@@ -19395,7 +19586,22 @@
       "songNo": 617,
       "title": "창세기의 노래",
       "bookCategory": "일반성가",
-      "scriptureRefs": [],
+      "scriptureRefs": [
+        {
+          "book": "창세기",
+          "chapter": 1,
+          "verseStart": 1,
+          "verseEnd": 31,
+          "raw": "창세기 1,1-31"
+        },
+        {
+          "book": "창세기",
+          "chapter": 2,
+          "verseStart": 1,
+          "verseEnd": 25,
+          "raw": "창세기 2,1-25"
+        }
+      ],
       "seasons": [
         "ordinary",
         "easter",
@@ -19639,10 +19845,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 85,
-        "offertory": 55,
-        "communion": 40,
-        "recessional": 80
+        "entrance": 51,
+        "offertory": 33,
+        "communion": 77,
+        "recessional": 49
       },
       "themes": [
         "성탄",
@@ -19815,10 +20021,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 90,
-        "offertory": 45,
-        "communion": 50,
-        "recessional": 80
+        "entrance": 39,
+        "offertory": 29,
+        "communion": 27,
+        "recessional": 92
       },
       "themes": [
         "기쁨",
@@ -20037,7 +20243,6 @@
       "themes": [
         "사랑",
         "구원",
-        "생명의 빵",
         "믿음"
       ],
       "mood": "warm",
@@ -20134,10 +20339,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 75,
-        "offertory": 60,
-        "communion": 70,
-        "recessional": 80
+        "entrance": 38,
+        "offertory": 34,
+        "communion": 90,
+        "recessional": 32
       },
       "themes": [
         "사랑",
@@ -20197,10 +20402,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 80,
-        "offertory": 25,
-        "communion": 65,
-        "recessional": 55
+        "entrance": 56,
+        "offertory": 70,
+        "communion": 62,
+        "recessional": 35
       },
       "themes": [
         "부활",
@@ -20281,10 +20486,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 65,
-        "offertory": 40,
-        "communion": 60,
-        "recessional": 80
+        "entrance": 64,
+        "offertory": 34,
+        "communion": 61,
+        "recessional": 88
       },
       "themes": [
         "평화",
@@ -20362,10 +20567,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 35,
-        "communion": 80,
-        "recessional": 75
+        "entrance": 32,
+        "offertory": 82,
+        "communion": 49,
+        "recessional": 48
       },
       "themes": [
         "평화",
@@ -20477,10 +20682,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 75,
-        "offertory": 30,
-        "communion": 40,
-        "recessional": 90
+        "entrance": 55,
+        "offertory": 58,
+        "communion": 35,
+        "recessional": 78
       },
       "themes": [
         "평화",
@@ -20664,10 +20869,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 85,
-        "offertory": 60,
-        "communion": 50,
-        "recessional": 80
+        "entrance": 37,
+        "offertory": 28,
+        "communion": 85,
+        "recessional": 38
       },
       "themes": [
         "구원",
@@ -20699,10 +20904,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 80,
-        "offertory": 65,
-        "communion": 65,
-        "recessional": 70
+        "entrance": 45,
+        "offertory": 39,
+        "communion": 83,
+        "recessional": 41
       },
       "themes": [
         "빛",
@@ -20808,10 +21013,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 40,
-        "offertory": 90,
-        "communion": 80,
-        "recessional": 60
+        "entrance": 49,
+        "offertory": 64,
+        "communion": 58,
+        "recessional": 75
       },
       "themes": [
         "봉헌",
@@ -20848,10 +21053,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 80,
-        "offertory": 45,
-        "communion": 65,
-        "recessional": 60
+        "entrance": 39,
+        "offertory": 81,
+        "communion": 76,
+        "recessional": 44
       },
       "themes": [
         "감사",
@@ -20914,10 +21119,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 60,
-        "offertory": 45,
-        "communion": 75,
-        "recessional": 75
+        "entrance": 43,
+        "offertory": 82,
+        "communion": 79,
+        "recessional": 47
       },
       "themes": [
         "믿음",
@@ -20944,10 +21149,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 45,
-        "communion": 90,
-        "recessional": 50
+        "entrance": 44,
+        "offertory": 66,
+        "communion": 64,
+        "recessional": 55
       },
       "themes": [
         "사랑",
@@ -21290,16 +21495,17 @@
       ],
       "seasons": [
         "ordinary",
-        "easter"
+        "easter",
+        "advent"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 85,
-        "offertory": 55,
-        "communion": 60,
-        "recessional": 75
+        "entrance": 46,
+        "offertory": 36,
+        "communion": 87,
+        "recessional": 59
       },
       "themes": [
         "구원",
@@ -21466,6 +21672,20 @@
           "book": "루카복음",
           "chapter": 12,
           "raw": "루카복음 12"
+        },
+        {
+          "book": "마태오복음",
+          "chapter": 6,
+          "verseStart": 19,
+          "verseEnd": 21,
+          "raw": "마태오복음 6,19-21"
+        },
+        {
+          "book": "마르코복음",
+          "chapter": 10,
+          "verseStart": 17,
+          "verseEnd": 30,
+          "raw": "마르코복음 10,17-30"
         }
       ],
       "seasons": [
@@ -21476,10 +21696,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 85,
-        "communion": 50,
-        "recessional": 75
+        "entrance": 60,
+        "offertory": 93,
+        "communion": 29,
+        "recessional": 34
       },
       "themes": [
         "사랑",
@@ -21540,10 +21760,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 45,
-        "offertory": 80,
-        "communion": 55,
-        "recessional": 85
+        "entrance": 27,
+        "offertory": 46,
+        "communion": 86,
+        "recessional": 41
       },
       "themes": [
         "빛",
@@ -21814,16 +22034,17 @@
       "bookCategory": "일반성가",
       "scriptureRefs": [],
       "seasons": [
-        "ordinary"
+        "ordinary",
+        "christmas"
       ],
       "seasonExclusive": false,
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 55,
-        "offertory": 60,
-        "communion": 75,
-        "recessional": 75
+        "entrance": 40,
+        "offertory": 42,
+        "communion": 85,
+        "recessional": 50
       },
       "themes": [
         "일치",
@@ -21997,10 +22218,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 80,
-        "offertory": 50,
-        "communion": 65,
-        "recessional": 75
+        "entrance": 50,
+        "offertory": 62,
+        "communion": 43,
+        "recessional": 86
       },
       "themes": [
         "믿음",
@@ -22146,7 +22367,15 @@
       "songNo": 695,
       "title": "흙으로 사람을",
       "bookCategory": "일반성가",
-      "scriptureRefs": [],
+      "scriptureRefs": [
+        {
+          "book": "창세기",
+          "chapter": 2,
+          "verseStart": 7,
+          "verseEnd": 24,
+          "raw": "창세기 2,7-24"
+        }
+      ],
       "seasons": [
         "lent",
         "ordinary"
@@ -22226,10 +22455,10 @@
       "hasAlleluia": false,
       "isMarian": false,
       "slotScores": {
-        "entrance": 42,
-        "offertory": 35,
-        "communion": 40,
-        "recessional": 85
+        "entrance": 36,
+        "offertory": 32,
+        "communion": 68,
+        "recessional": 90
       },
       "themes": [
         "믿음"

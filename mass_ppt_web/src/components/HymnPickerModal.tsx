@@ -13,7 +13,12 @@ import type {
   ParishArchive,
   SongEntry,
 } from '../types/mass';
-import { recommendHymnsForSlot } from '../lib/hymnRecommender';
+import {
+  isValidNajunoArchiveItem,
+  recommendHymnsForSlot,
+  type RecommendOptions,
+  validateSongForSlot,
+} from '../lib/hymnRecommender';
 import { SEASON_LABELS } from '../lib/liturgyEngine';
 
 interface HymnPickerModalProps {
@@ -26,6 +31,7 @@ interface HymnPickerModalProps {
   archive: ParishArchive | null;
   selectedSongs: Record<HymnSlotKey, number | null>;
   pdfPageOffset: number;
+  recentOpts?: RecommendOptions;
   onClose: () => void;
   onSelectSong: (slotKey: HymnSlotKey, songNo: number | null) => void;
 }
@@ -62,6 +68,7 @@ export const HymnPickerModal: React.FC<HymnPickerModalProps> = ({
   archive,
   selectedSongs,
   pdfPageOffset,
+  recentOpts,
   onClose,
   onSelectSong,
 }) => {
@@ -100,6 +107,7 @@ export const HymnPickerModal: React.FC<HymnPickerModalProps> = ({
     if (!archive) return counts;
     for (const rec of archive.records) {
       for (const item of rec.slots[core] ?? []) {
+        if (!isValidNajunoArchiveItem(item)) continue;
         counts.set(item.songNo, (counts.get(item.songNo) ?? 0) + 1);
       }
     }
@@ -108,13 +116,13 @@ export const HymnPickerModal: React.FC<HymnPickerModalProps> = ({
 
   // Score all songs for this slot once per day/slot so we can show reasons even during search/sort
   const scoreMap = useMemo(() => {
-    const recs = recommendHymnsForSlot(day, songs, archive, slot, songs.length);
+    const recs = recommendHymnsForSlot(day, songs, archive, slot, songs.length, recentOpts);
     const map = new Map<number, { score: number; reasons: string[] }>();
     for (const r of recs) {
       map.set(r.song.songNo, { score: r.score, reasons: r.reasons });
     }
     return map;
-  }, [archive, day, slot, songs]);
+  }, [archive, day, recentOpts, slot, songs]);
 
   const filteredSongs = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -365,7 +373,7 @@ export const HymnPickerModal: React.FC<HymnPickerModalProps> = ({
               const active = song.songNo === currentSelectedNo;
               const rec = scoreMap.get(song.songNo);
               const hits = parishCounts.get(song.songNo) ?? 0;
-              const lentBlocked = filteredSongs.isLent && song.hasAlleluia;
+              const warnings = validateSongForSlot(song, day, slot, recentOpts);
 
               return (
                 <button
@@ -384,11 +392,15 @@ export const HymnPickerModal: React.FC<HymnPickerModalProps> = ({
                           p.{song.pdfPageStart + pdfPageOffset}
                         </span>
                       )}
-                      {lentBlocked && (
-                        <span className="badge badge-warn" style={{ fontSize: 11, padding: '1px 7px' }}>
-                          사순 주의 (알렐루야 포함)
+                      {warnings.map((w) => (
+                        <span
+                          key={w.code}
+                          className="badge badge-warn"
+                          style={{ fontSize: 11, padding: '1px 7px' }}
+                        >
+                          {w.message}
                         </span>
-                      )}
+                      ))}
                       {song.isMarian && (
                         <span className="badge" style={{ fontSize: 11, padding: '1px 7px' }}>
                           성모성가

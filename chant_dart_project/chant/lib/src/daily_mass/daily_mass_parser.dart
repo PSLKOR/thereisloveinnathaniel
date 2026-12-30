@@ -11,25 +11,25 @@ class DailyMassParser {
 
   /// Keyword dictionary for extracting liturgical themes from Daily Mass texts.
   static const Map<String, List<String>> themeKeywords = {
-    '기다림': ['기다리', '오신다', '오시', '대림', '길을 닦', '길을 마련', '깨어'],
+    '기다림': ['기다리', '오신다', '오시어', '오시는', '대림', '길을 닦', '길을 마련', '깨어'],
     '회개': ['회개', '죄', '용서', '돌아오', '참회', '사순', '광야', '재의'],
     '구원': ['구원', '구세주', '해방', '자유', '속량', '건져'],
-    '빛': ['빛', '어둠', '비추', '별', '새벽', '동트'],
+    '빛': ['빛', '어둠', '비추', '별빛', '별을', '별이', '별처럼', '새벽', '동트'],
     '평화': ['평화', '샬롬', '화해', '안식', '위로'],
     '기쁨': ['기쁨', '기뻐', '즐거', '환호', '찬미', '찬양', '알렐루야', '축제'],
     '사랑': ['사랑', '자비', '자애', '은총', '긍휼', '계명'],
-    '목자': ['목자', '양', '풀밭', '이끄시'],
-    '생명의 빵': ['생명의 빵', '성체', '양식', '살과 피', '만나', '포도나무', '먹을 것'],
+    '목자': ['목자', '양 떼', '양떼', '양들', '양을', '양은', '양의', '어린양', '풀밭', '이끄시'],
+    '생명의 빵': ['생명의 빵', '성체', '양식', '살과 피', '하늘에서 내린 빵', '만나를', '포도나무', '먹을 것'],
     '부활': ['부활', '빈 무덤', '살아나', '영원한 생명', '승리', '파스카'],
     '십자가': ['십자가', '수난', '고난', '죽음', '가시관', '골고타', '어린양'],
     '성령': ['성령', '바람', '불꽃', '위로자', '새롭게', '세례'],
-    '파견': ['세상', '전하', '가라', '증언', '제자', '선교', '소금', '복음'],
-    '봉헌': ['봉헌', '제물', '예물', '바치', '드리', '헌신', '순명', '뜻대로'],
+    '파견': ['세상', '전하여', '전하리', '전하고', '전하는', '복음을 전', '가서', '증언', '제자', '선교', '소금', '복음'],
+    '봉헌': ['봉헌', '제물', '예물', '바치', '바쳐', '헌신', '순명', '뜻대로'],
     '믿음': ['믿음', '신뢰', '반석', '두려워하지', '의지', '따르라'],
     '성모': ['마리아', '성모', '어머니', '마니피캇', '아베'],
     '성탄': ['탄생', '아기 예수', '베들레헴', '구유', '임마누엘', '성탄'],
     '감사': ['감사', '찬송', '은혜', '축복'],
-    '일치': ['하나', '일치', '머물', '함께', '공동체', '형제'],
+    '일치': ['하나 되', '하나되', '한 몸', '일치', '머물', '함께', '공동체', '형제'],
     '희망': ['희망', '소망', '약속', '새 하늘', '새 땅'],
   };
 
@@ -70,7 +70,7 @@ class DailyMassParser {
           .trim();
     }
 
-    final season = inferSeason(liturgicalTitle, color);
+    final season = inferSeason(liturgicalTitle, color, date: date);
     final rank = inferRank(liturgicalTitle);
     final isSolemnity = rank == LiturgicalRank.solemnity;
 
@@ -224,6 +224,9 @@ class DailyMassParser {
 
   /// Infers liturgical rank (대축일 / 축일 / 주일 / 기념일 / 평일) from title.
   static LiturgicalRank inferRank(String liturgicalTitle) {
+    if (RegExp(r'(월|화|수|목|금|토)요일').hasMatch(liturgicalTitle)) {
+      return LiturgicalRank.weekday;
+    }
     if (liturgicalTitle.contains('대축일')) return LiturgicalRank.solemnity;
     if (liturgicalTitle.contains('축일')) return LiturgicalRank.feast;
     if (liturgicalTitle.contains('기념일')) return LiturgicalRank.memorial;
@@ -245,7 +248,9 @@ class DailyMassParser {
     if (t.contains('성가정')) return '성가정 축일';
     if (t.contains('천주의 성모')) return '천주의 성모 마리아 대축일';
     if (t.contains('공현')) return '주님 공현 대축일';
-    if (t.contains('세례')) return '주님 세례 축일';
+    if (t.contains('주님 세례') || (t.contains('세례') && !t.contains('요한'))) {
+      return '주님 세례 축일';
+    }
     if (t.contains('성지') || t.contains('주님 수난')) return '주님 수난 성지 주일';
     if (t.contains('사순')) {
       final m = RegExp(r'사순\s*제?\s*(\d)\s*주일').firstMatch(t);
@@ -315,16 +320,18 @@ class DailyMassParser {
     return sorted.take(maxThemes).map((e) => e.key).toList(growable: false);
   }
 
-  /// Infers liturgical season from Korean liturgical title & color.
+  /// Infers liturgical season from Korean liturgical title, color, and optional date.
   static LiturgicalSeason inferSeason(
     String liturgicalTitle,
-    LiturgicalColor color,
-  ) {
+    LiturgicalColor color, {
+    DateTime? date,
+  }) {
     if (liturgicalTitle.contains('대림')) return LiturgicalSeason.advent;
     if (liturgicalTitle.contains('성탄') ||
         liturgicalTitle.contains('주님 공현') ||
         liturgicalTitle.contains('성가정') ||
-        liturgicalTitle.contains('천주의 성모')) {
+        liturgicalTitle.contains('천주의 성모') ||
+        liturgicalTitle.contains('주님 세례')) {
       return LiturgicalSeason.christmas;
     }
     if (liturgicalTitle.contains('사순') ||
@@ -334,10 +341,26 @@ class DailyMassParser {
         liturgicalTitle.contains('주님 수난')) {
       return LiturgicalSeason.lent;
     }
+    if (liturgicalTitle.contains('성모 승천')) {
+      return LiturgicalSeason.ordinary;
+    }
     if (liturgicalTitle.contains('부활') ||
         liturgicalTitle.contains('승천') ||
         liturgicalTitle.contains('성령 강림')) {
       return LiturgicalSeason.easter;
+    }
+    if (liturgicalTitle.contains('원죄 없이 잉태')) {
+      return LiturgicalSeason.advent;
+    }
+    if (date != null) {
+      if ((date.month == 12 && date.day >= 17 && date.day <= 24) ||
+          (date.month == 12 && date.day < 25 && color == LiturgicalColor.violet)) {
+        return LiturgicalSeason.advent;
+      }
+      if ((date.month == 12 && date.day >= 25) ||
+          (date.month == 1 && date.day <= 9)) {
+        return LiturgicalSeason.christmas;
+      }
     }
     return LiturgicalSeason.ordinary;
   }

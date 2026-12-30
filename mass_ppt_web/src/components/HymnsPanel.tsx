@@ -19,11 +19,14 @@ import type {
   HymnSlotKey,
   MassConfigState,
   ParishArchive,
+  SavedMassDatePlan,
   SongEntry,
 } from '../types/mass';
 import {
+  collectRecentSongsFromPlans,
   pickDefaultSongsForDay,
-  recommendHymnsForSlot,
+  recommendAllSlotsForDay,
+  validateSongForSlot,
 } from '../lib/hymnRecommender';
 import type { SplitScoreCacheEntry } from '../lib/slideDeckBuilder';
 import { HymnPickerModal } from './HymnPickerModal';
@@ -34,6 +37,7 @@ interface HymnsPanelProps {
   songMap: Map<number, SongEntry>;
   archive: ParishArchive | null;
   config: MassConfigState;
+  savedPlans?: Record<string, SavedMassDatePlan>;
   vaultInfo: { unlocked: boolean; totalPages: number };
   pdfInfo: { loaded: boolean; fileName: string | null; numPages: number };
   customSongImages: Record<string, string>;
@@ -69,6 +73,7 @@ export const HymnsPanel: React.FC<HymnsPanelProps> = ({
   songMap,
   archive,
   config,
+  savedPlans,
   vaultInfo,
   pdfInfo,
   customSongImages,
@@ -92,16 +97,18 @@ export const HymnsPanel: React.FC<HymnsPanelProps> = ({
     !vaultInfo.unlocked && !pdfInfo.loaded,
   );
 
+  const recentOpts = useMemo(
+    () =>
+      day ? collectRecentSongsFromPlans(savedPlans ?? {}, day.date) : undefined,
+    [day, savedPlans],
+  );
+
   const recommendationsBySlot = useMemo(() => {
-    const out: Record<HymnSlotKey, ReturnType<typeof recommendHymnsForSlot>> = {
-      entrance: recommendHymnsForSlot(day, songs, archive, 'entrance', 4),
-      offertory: recommendHymnsForSlot(day, songs, archive, 'offertory', 4),
-      communion1: recommendHymnsForSlot(day, songs, archive, 'communion1', 4),
-      communion2: recommendHymnsForSlot(day, songs, archive, 'communion2', 4),
-      recessional: recommendHymnsForSlot(day, songs, archive, 'recessional', 4),
-    };
-    return out;
-  }, [archive, day, songs]);
+    return recommendAllSlotsForDay(day, songs, archive, {
+      ...recentOpts,
+      limitPerSlot: 4,
+    });
+  }, [archive, day, recentOpts, songs]);
 
   const handleSetSong = (slotKey: HymnSlotKey, songNo: number | null) => {
     onUpdateConfig({
@@ -113,7 +120,7 @@ export const HymnsPanel: React.FC<HymnsPanelProps> = ({
   };
 
   const handleAutoRecommendAll = () => {
-    const next = pickDefaultSongsForDay(day, songs, archive);
+    const next = pickDefaultSongsForDay(day, songs, archive, recentOpts);
     onUpdateConfig({ selectedSongs: next });
   };
 
@@ -202,6 +209,9 @@ export const HymnsPanel: React.FC<HymnsPanelProps> = ({
         {SLOTS.map(({ key, label, optional }) => {
           const selectedNo = config.selectedSongs[key];
           const selectedSong = selectedNo ? songMap.get(selectedNo) : undefined;
+          const selectedWarnings = selectedSong
+            ? validateSongForSlot(selectedSong, day, key, recentOpts)
+            : [];
           const hasCustomImg = Boolean(customSongImages[key]);
           const recs = recommendationsBySlot[key];
 
@@ -246,6 +256,16 @@ export const HymnsPanel: React.FC<HymnsPanelProps> = ({
                         {splitSlideCount}장
                       </span>
                     )}
+                    {selectedWarnings.map((w) => (
+                      <span
+                        key={w.code}
+                        className="badge badge-warn"
+                        style={{ fontSize: 10.5, padding: '1px 6px' }}
+                        title={w.message}
+                      >
+                        {w.message}
+                      </span>
+                    ))}
                   </div>
 
                   {selectedSong ? (
@@ -521,6 +541,7 @@ export const HymnsPanel: React.FC<HymnsPanelProps> = ({
         archive={archive}
         selectedSongs={config.selectedSongs}
         pdfPageOffset={config.pdfPageOffset}
+        recentOpts={recentOpts}
         onClose={() => setPickerState((prev) => ({ ...prev, open: false }))}
         onSelectSong={handleSetSong}
       />

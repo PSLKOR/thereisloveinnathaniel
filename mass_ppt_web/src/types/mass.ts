@@ -112,6 +112,15 @@ export interface NajunoCatalog {
   songs: SongEntry[];
 }
 
+export interface ParishArchiveSongItem {
+  bookId?: string;
+  uid?: string | null;
+  songNo: number;
+  title: string;
+  raw: string;
+  avoidNext?: boolean;
+}
+
 export interface ParishArchiveRecord {
   date: string;
   liturgicalYear: number;
@@ -119,10 +128,10 @@ export interface ParishArchiveRecord {
   liturgicalKey: string;
   rawTitle: string;
   slots: {
-    entrance?: Array<{ songNo: number; title: string; raw: string }>;
-    offertory?: Array<{ songNo: number; title: string; raw: string }>;
-    communion?: Array<{ songNo: number; title: string; raw: string }>;
-    recessional?: Array<{ songNo: number; title: string; raw: string }>;
+    entrance?: ParishArchiveSongItem[];
+    offertory?: ParishArchiveSongItem[];
+    communion?: ParishArchiveSongItem[];
+    recessional?: ParishArchiveSongItem[];
   };
 }
 
@@ -130,6 +139,12 @@ export interface ParishArchive {
   parishName: string;
   totalSundays: number;
   records: ParishArchiveRecord[];
+}
+
+export interface LiturgicalWarning {
+  severity: 'error' | 'warning';
+  code: string;
+  message: string;
 }
 
 export type HymnSlotKey = 'entrance' | 'offertory' | 'communion1' | 'communion2' | 'recessional';
